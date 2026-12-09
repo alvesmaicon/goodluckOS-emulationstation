@@ -1,0 +1,9 @@
+[ENTRY]
+CATEGORY=Apps
+NAME=EmulationStation
+DESCRIPTION=A frontend for your games, with themes
+DESCRIPTION_pt-BR=Uma interface para os seus jogos, com temas
+COMMAND=exec sh run.sh
+ICON=icon.png
+GPU=lima
+VERSION=@VERSION@

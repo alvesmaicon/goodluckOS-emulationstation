@@ -1,0 +1,12 @@
+snes/Super Mario World.sfc
+snes/Chrono Trigger.sfc
+snes/Donkey Kong Country.smc
+snes/F-Zero.sfc
+snes/Super Metroid.sfc
+nes/Contra.nes
+nes/Mega Man 2.nes
+gba/Metroid Fusion.gba
+gba/Advance Wars.gba
+psx/Crash Bandicoot.chd
+genesis/Sonic the Hedgehog.md
+gb/Tetris.gb

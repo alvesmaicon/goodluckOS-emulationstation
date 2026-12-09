@@ -1,0 +1,226 @@
+#!/usr/bin/env bash
+# goodluckOS's EmulationStation as an App Installer app: this repository's EmulationStation built without FreeImage
+# and VLC, with a curl of its own (mbedTLS inside, since goodluckOS may have no libcurl), and the files in app/ that fit
+# it into goodluckOS.
+#   goodluckos/build.sh                      the app for the console, in goodluckos/out/EmulationStation
+#   goodluckos/build.sh app                  the App Installer's zips (APP_VERSION: default git describe): the full one
+#                                            with the themes in data/, and the update without data/
+#   goodluckos/build.sh native               the ES for this machine, in goodluckos/out/native
+#   goodluckos/build.sh shot <name> "<keys>" the native ES in Xvfb on a made-up console (test/console), a screenshot at
+#                                            each "|" in out/shots (keys: xdotool names, "_" waits a second; SHOT_THEME
+#                                            picks the theme, SHOT_SCREEN nes-box's screen subset)
+#   goodluckos/build.sh closure              the libraries the console's binary needs that the rootfs in
+#                                            test/rootfs-libs.txt lacks
+# Runs in the goodluckos-es image (Dockerfile). The build writes into its source tree (the binary, translations), so
+# it works on a copy in the es-work volume, where downloads and build trees stay too.
+set -euo pipefail
+
+HERE=$(cd "$(dirname "$0")" && pwd)
+IMAGE=goodluckos-es
+
+if [ ! -f /.dockerenv ]; then
+    docker image inspect $IMAGE >/dev/null 2>&1 || docker build -t $IMAGE "$HERE"
+    export APP_VERSION="${APP_VERSION:-$(git -C "$HERE" describe --tags --match 'v*' --always 2>/dev/null || echo dev)}"
+    export SHOT_THEME="${SHOT_THEME:-}" SHOT_SCREEN="${SHOT_SCREEN:-}"
+    exec docker run --rm -i -e APP_VERSION -e SHOT_THEME -e SHOT_SCREEN \
+        -v "$(dirname "$HERE"):/repo" -v es-work:/work $IMAGE /repo/goodluckos/build.sh "$@"
+fi
+
+W=/work
+G=/repo/goodluckos
+OUT=$G/out
+P=$OUT/EmulationStation
+ARM="-O2 -march=armv7-a -mfpu=neon-vfpv4 -mfloat-abi=hard"
+CURL=8.21.0
+CURL_SHA=aa1b66a70eace83dc624508745646c08ae561de512ab403adffb93ac87fc72e6
+# name, GitHub repository, commit
+THEMES="es-theme-nes-box Jetup13/es-theme-nes-box 6715fa2d8330edf3cbad6af0e7d57f9dec889fe3
+epic-cody CodyV59/es-theme-epic-cody-RG351V b810e33851f2df0f86e9e2570cddab3a40961f8f"
+OPTS=(-DCMAKE_BUILD_TYPE=Release -DGLES2=ON -DCEC=OFF -DENABLE_PULSE=OFF -DBATOCERA=OFF -DDISABLE_KODI=ON
+      -DENABLE_FREEIMAGE=OFF -DENABLE_VLC=OFF -DCMAKE_POLICY_VERSION_MINIMUM=3.5)
+mkdir -p "$W/dl" "$OUT"
+
+# curl with mbedTLS linked in, as a static library in $W/curl-arm
+curl_arm() {
+    local s=$W/curl-src b=$W/build/curl-arm
+    [ -f "$W/curl-arm/lib/libcurl.a" ] && return
+    if ! echo "$CURL_SHA  $W/dl/curl-$CURL.tar.xz" | sha256sum -c --quiet >/dev/null 2>&1; then
+        curl -fsSL -o "$W/dl/curl-$CURL.tar.xz" https://curl.se/download/curl-$CURL.tar.xz
+        echo "$CURL_SHA  $W/dl/curl-$CURL.tar.xz" | sha256sum -c --quiet
+    fi
+    rm -rf "$s" "$b"
+    mkdir -p "$s" "$b"
+    tar -xf "$W/dl/curl-$CURL.tar.xz" -C "$s" --strip-components=1
+    (
+        cd "$b"
+        "$s/configure" --host=arm-linux-gnueabihf CFLAGS="$ARM" --prefix="$W/curl-arm" \
+            --disable-shared --enable-static --with-mbedtls --with-zlib \
+            --with-ca-bundle=/etc/ssl/certs/ca-certificates.crt --without-ca-path \
+            --without-libpsl --without-brotli --without-zstd --without-nghttp2 --without-libidn2 --without-librtmp \
+            --without-libssh2 --disable-ldap --disable-ldaps --disable-rtsp --disable-dict --disable-telnet \
+            --disable-tftp --disable-pop3 --disable-imap --disable-smb --disable-smtp --disable-gopher --disable-mqtt \
+            --disable-ipfs --disable-websockets --disable-manual --disable-docs --disable-ntlm \
+            --disable-kerberos-auth --disable-negotiate-auth --disable-aws >/dev/null
+        make -j"$(nproc)" -C lib >/dev/null
+        make -C lib install >/dev/null
+        make -C include install >/dev/null
+    )
+}
+
+# The sources as they are in /repo, built in $W/build/es-<arch>: <arch> <cmake options...>
+es() {
+    local a=$1 s=$W/src-$1 b=$W/build/es-$1
+    shift
+    mkdir -p "$s" "$b"
+    rsync -a --delete --exclude=.git --exclude=/goodluckos /repo/ "$s/"
+    if ! cmake -S "$s" -B "$b" "${OPTS[@]}" "$@" >"$b/cmake.log" 2>&1; then tail -30 "$b/cmake.log"; exit 1; fi
+    if ! make -C "$b" -j"$(nproc)" >"$b/make.log" 2>&1; then grep -E -B2 -A8 'error|Error ' "$b/make.log" | head -80; exit 1; fi
+    grep -E 'Graphics API|language support' "$b/cmake.log" || true
+}
+
+console() {
+    curl_arm
+    es arm -DCMAKE_TOOLCHAIN_FILE=$G/armhf.cmake -DCMAKE_C_FLAGS="$ARM" -DCMAKE_CXX_FLAGS="$ARM" \
+        -DCURL_INCLUDE_DIR=$W/curl-arm/include -DCURL_LIBRARY=$W/curl-arm/lib/libcurl.a \
+        -DCMAKE_CXX_STANDARD_LIBRARIES="-L/usr/lib/arm-linux-gnueabihf -l:libmbedtls.a -l:libmbedx509.a -l:libmbedcrypto.a -lz"
+    local s=$W/src-arm f
+    rm -rf "$P"
+    mkdir -p "$P/licenses"
+    arm-linux-gnueabihf-strip -o "$P/emulationstation" "$s/emulationstation"
+    cp -r "$s/resources" "$P/"
+    for f in "$s"/locale/lang/*/LC_MESSAGES/emulationstation2.mo; do
+        mkdir -p "$(dirname "$P/${f#"$s/"}")"
+        cp "$f" "$P/${f#"$s/"}"
+    done
+    cp $G/app/run.sh $G/app/gen-systems.awk $G/app/es_input.cfg "$P/"
+    [ -f $G/app/icon.png ] && cp $G/app/icon.png "$P/"
+    sed "s/@VERSION@/$APP_VERSION/" $G/app/app.puppy > "$P/app.puppy"
+    cp /repo/LICENSE.md "$P/licenses/emulationstation.txt"
+    cp /repo/opensans_license.txt "$P/licenses/open-sans.txt"
+    cp /repo/ubuntu_licence.txt "$P/licenses/ubuntu-font.txt"
+    cp "$W/curl-src/COPYING" "$P/licenses/curl.txt"
+    cp /usr/share/doc/libmbedtls-dev/copyright "$P/licenses/mbedtls.txt"
+    echo "emulationstation: $(stat -c %s "$P/emulationstation") bytes, needs $(needed "$P/emulationstation" | tr '\n' ' ')glibc $(
+        arm-linux-gnueabihf-objdump -T "$P/emulationstation" | grep -oE 'GLIBC_[0-9.]+' | sort -Vu | tail -1)"
+    echo "out/EmulationStation: $(du -sh "$P" | cut -f1)"
+}
+
+# Each theme at its commit, unpacked once into $W/themes/<name>
+themes() {
+    local name repo sha
+    while read -r name repo sha; do
+        [ -f "$W/themes/$name/.commit" ] && [ "$(cat "$W/themes/$name/.commit")" = "$sha" ] && continue
+        curl -fsSL -o "$W/dl/$name.tar.gz" "https://github.com/$repo/archive/$sha.tar.gz"
+        rm -rf "$W/themes/$name"
+        mkdir -p "$W/themes/$name"
+        tar -xzf "$W/dl/$name.tar.gz" -C "$W/themes/$name" --strip-components=1
+        echo "$sha" > "$W/themes/$name/.commit"
+    done <<< "$THEMES"
+}
+
+app() {
+    [ -x "$P/emulationstation" ] || console
+    themes
+    local z=$OUT/zip name repo sha
+    rm -rf "$z" "$OUT"/EmulationStation-*.zip
+    mkdir -p "$z"
+    (cd "$OUT" && zip -qr "EmulationStation-$APP_VERSION-update.zip" EmulationStation)
+    cp -r "$P" "$z/"
+    mkdir -p "$z/EmulationStation/data/.emulationstation/themes"
+    while read -r name repo sha; do
+        rsync -a --exclude=.commit "$W/themes/$name/" "$z/EmulationStation/data/.emulationstation/themes/$name/"
+    done <<< "$THEMES"
+    (cd "$z" && zip -qr "../EmulationStation-$APP_VERSION.zip" EmulationStation)
+    rm -rf "$z"
+    ls -la "$OUT"/EmulationStation-*.zip | awk '{print $5, $NF}'
+}
+
+native() {
+    es native
+    local n=$OUT/native
+    rm -rf "$n"
+    mkdir -p "$n"
+    cp "$W/src-native/emulationstation" "$n/"
+}
+
+needed() { arm-linux-gnueabihf-readelf -d "$1" | sed -n 's/.*NEEDED.*\[\(.*\)\]/\1/p'; }
+
+# What the binary needs, directly and through other libraries, that the rootfs lacks
+closure() {
+    local have=$G/test/rootfs-libs.txt L=/usr/lib/arm-linux-gnueabihf todo next seen=" " missing="" l f
+    [ -x "$P/emulationstation" ] || console
+    todo=$(needed "$P/emulationstation")
+    while [ -n "$todo" ]; do
+        next=""
+        for l in $todo; do
+            case $seen in *" $l "*) continue ;; esac
+            seen="$seen$l "
+            grep -qx "$l" "$have" && continue
+            missing="$missing $l"
+            f=$(readlink -f "$L/$l" 2>/dev/null) && [ -f "$f" ] && next="$next $(needed "$f")"
+        done
+        todo=$next
+    done
+    echo "missing from the rootfs:${missing:- none}"
+    case " $(needed "$P/emulationstation" | tr '\n' ' ')" in *" libcurl"*|*" libfribidi"*)
+        echo "needs a library that only the fork's rootfs has"; exit 1 ;; esac
+    [ -z "$missing" ]
+}
+
+# The container as a console with the app installed: the launcher's catalog, a few games, the themes
+fake_console() {
+    local A=/home/player/apps/EmulationStation name repo sha
+    rm -rf /home/player
+    cp -r $G/test/console/. /
+    (cd /home/player/roms && while read -r f; do mkdir -p "$(dirname "$f")"; head -c 1024 /dev/zero > "$f"; done < games.txt)
+    mkdir -p $A/data/.emulationstation/themes
+    cp -r $G/app/. $A/
+    cp "$OUT/native/emulationstation" $A/
+    cp -r "$W/src-native/resources" $A/
+    while read -r name repo sha; do
+        ln -s "$W/themes/$name" "$A/data/.emulationstation/themes/$name"
+    done <<< "$THEMES"
+}
+
+shot() {
+    local name=$1 keys=$2 n=0 k A=/home/player/apps/EmulationStation
+    native
+    themes
+    fake_console
+    if [ -n "$SHOT_THEME" ]; then
+        cat > $A/data/.emulationstation/es_settings.cfg <<EOF
+<?xml version="1.0"?>
+<config>
+  <string name="ThemeSet" value="$SHOT_THEME" />
+  <string name="subset.Emulationstation Screen" value="${SHOT_SCREEN:-4:3}" />
+</config>
+EOF
+    fi
+    mkdir -p "$OUT/shots"
+    Xvfb :99 -screen 0 640x480x24 -nolisten tcp >/dev/null 2>&1 &
+    local X=$!
+    sleep 1
+    (cd $A && DISPLAY=:99 SDL_VIDEODRIVER=x11 SDL_AUDIODRIVER=dummy HOME=/home/player sh run.sh >/tmp/es.out 2>&1) &
+    sleep 9
+    for k in $keys; do
+        if [ "$k" = "|" ]; then
+            n=$((n + 1)); sleep 0.6
+            DISPLAY=:99 xwd -root -silent | convert xwd:- "$OUT/shots/$name-$n.png"; echo "out/shots/$name-$n.png"
+        elif [ "$k" = "_" ]; then sleep 1
+        else DISPLAY=:99 xdotool key "$k"; sleep 0.8; fi
+    done
+    ps -o rss=,comm= -C emulationstation || echo "NOT RUNNING"
+    kill -TERM "$(ps -o pid= -C emulationstation | head -1)" 2>/dev/null || true
+    sleep 2
+    kill $X 2>/dev/null || true
+    grep -E 'ERROR|WARN' $A/data/.emulationstation/es_log.txt 2>/dev/null | grep -v 'could not find' | cut -c1-200 | head -20 || true
+}
+
+case "${1:-}" in
+    "") console ;;
+    app) app ;;
+    native) native ;;
+    shot) [ $# -eq 3 ] || { echo "usage: goodluckos/build.sh shot <name> \"<keys>\""; exit 2; }; shot "$2" "$3" ;;
+    closure) closure ;;
+    *) sed -n '2,15p' "$0"; exit 2 ;;
+esac
