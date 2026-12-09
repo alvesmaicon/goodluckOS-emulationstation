@@ -66,8 +66,13 @@ public:
 	static void stayAwake() { mStayAwake = true; }
 	static bool takeStayAwake() { bool awake = mStayAwake; mStayAwake = false; return awake; }
 
+	// What moves now and then (a text a pixel at a time) asks for the next frame: standby lasts at most that long
+	static void wakeIn(int ms) { if (mWakeIn < 0 || ms < mWakeIn) mWakeIn = ms < 1 ? 1 : ms; }
+	static int takeWakeIn() { int ms = mWakeIn; mWakeIn = -1; return ms; }
+
 private:
 	static bool mStayAwake;
+	static int mWakeIn;
 	static void setState(bool state);
 
 	static bool mHasPushedEvent;

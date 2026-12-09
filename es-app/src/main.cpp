@@ -762,6 +762,7 @@ int main(int argc, char* argv[])
 		bool screenSaverWait = screenSaverTimeout > 0;
 
 		bool stillMoving = PowerSaver::takeStayAwake();
+		int wakeIn = PowerSaver::takeWakeIn();
 
 		bool ps_standby =
 			!screenSaverWait &&
@@ -774,7 +775,13 @@ int main(int argc, char* argv[])
 		if (screenSaverWait)
 			eventResult = waitEvent(&event, screenSaverTimeout);
 		else if (ps_standby)
-			eventResult = waitEvent(&event, PowerSaver::getTimeout());
+		{
+			int timeout = PowerSaver::getTimeout();
+			if (wakeIn >= 0 && (timeout < 0 || wakeIn < timeout))
+				timeout = wakeIn;
+
+			eventResult = waitEvent(&event, timeout);
+		}
 		else
 			eventResult = SDL_PollEvent(&event);
 

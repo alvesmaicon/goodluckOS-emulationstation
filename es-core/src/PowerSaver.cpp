@@ -8,6 +8,7 @@
 bool PowerSaver::mState = false;
 bool PowerSaver::mRunningScreenSaver = false;
 bool PowerSaver::mStayAwake = false;
+int PowerSaver::mWakeIn = -1;
 
 int PowerSaver::mWakeupTimeout = -1;
 int PowerSaver::mScreenSaverTimeout = -1;

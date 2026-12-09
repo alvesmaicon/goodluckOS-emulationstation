@@ -504,11 +504,12 @@ void TextComponent::update(int deltaTime)
 		if (textLength > limit)
 		{
 #ifdef GOODLUCKOS
-			// One pass, then the text rests at its top and ES may sleep (a second offset below 0 marks it)
-			if (mMarqueeOffset2 < 0)
+			// One pass, then the text rests at its top (a second offset below 0 marks it); none in a window under a line
+			if (mMarqueeOffset2 < 0 || limit < mFont->getHeight(mLineSpacing))
 				return;
-#endif
+#else
 			PowerSaver::stayAwake();
+#endif
 			mMarqueeTime += deltaTime;
 
 			while (mMarqueeTime >= mAutoScrollSpeed)
@@ -534,6 +535,13 @@ void TextComponent::update(int deltaTime)
 					mMarqueeTime = -mAutoScrollDelay + mAutoScrollSpeed;
 				}
 			}
+#ifdef GOODLUCKOS
+			// It moves a pixel every mAutoScrollSpeed ms: ES draws only then, and at the end of the pause at the bottom
+			if (mMarqueeOffset2 > 0)
+				PowerSaver::wakeIn(AUTO_SCROLL_RESET_DELAY - mMarqueeOffset2);
+			else if (mMarqueeOffset2 == 0)
+				PowerSaver::wakeIn(mAutoScrollSpeed - mMarqueeTime);
+#endif
 		}
 	}
 	else
