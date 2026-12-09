@@ -1,6 +1,6 @@
 # EmulationStation for goodluckOS
 
-[Batocera](https://batocera.org)'s EmulationStation, changed to run as an app from goodluckOS's App Installer: the themed game browser that players of other handheld systems know, on top of goodluckOS's own emulators. Nothing changes in the system, and goodluckOS's launcher stays as it is. It is not quite Batocera's program: [How it differs](#how-it-differs-from-batoceras) lists the changes.
+[Batocera](https://batocera.org)'s EmulationStation, changed to run as a goodluckOS app: the themed game browser that players of other handheld systems know, on top of goodluckOS's own emulators. Nothing changes in the system, and goodluckOS's launcher stays as it is. It is not quite Batocera's program: [How it differs](#how-it-differs-from-batoceras) lists the changes.
 
 Tested on a GA36-MB (Allwinner A33) and an R36H (Rockchip RK3326).
 
@@ -14,6 +14,27 @@ It shows the systems of the launcher's tabs, with the same ROM folders and the s
 2. On the console, install it in the App Installer (System -> App Installer). EmulationStation shows up in the Apps row.
 
 To start the console straight into EmulationStation, press SELECT on it in the launcher (Autolaunch).
+
+### Without the App Installer
+
+goodluckOS's releases up to v0.1.0 don't have the App Installer yet. On those, install it by hand, with the card in a card reader or over USB:
+
+1. Unzip `EmulationStation-<version>.zip` on the computer, and copy the `EmulationStation` folder into the `apps` folder of the console's HOME (make `apps` if there is none). `apps/EmulationStation/run.sh` should be there.
+2. Open `apps.puppy`, in HOME, with a text editor, and add these lines at its end:
+
+   ```
+   [ENTRY]
+   CATEGORY=Emulators/Frontends
+   NAME=EmulationStation
+   DESCRIPTION=A frontend for your games, with themes
+   ICON=/home/player/apps/EmulationStation/icon.png
+   COMMAND=cd /home/player/apps/EmulationStation && exec sh run.sh
+   ```
+3. Start the console, or restart it if it was on. EmulationStation shows up in the Emulators/Frontends tab, next to RetroArch.
+
+To update it, unzip `EmulationStation-<version>-update.zip` and copy the files inside its `EmulationStation` folder into `apps/EmulationStation`, replacing the old ones. Copy the files, not the folder: a Mac's Finder replaces a whole folder, and the themes and settings in `data` would go with it.
+
+Once goodluckOS has the App Installer, updates go through it, and the themes and settings in `data` stay. If EmulationStation then shows up twice in the launcher, take the lines out of `apps.puppy`.
 
 ## Using it
 
@@ -30,7 +51,7 @@ For names, descriptions and pictures, use goodluckOS's [Scraper](https://github.
 
 The first start takes the launcher's language and confirm button (System Settings -> Input Settings -> Confirm button). After that they are EmulationStation's own settings: the language in System Settings, the buttons in System Settings -> Frontend Developer Options -> Switch confirm & cancel buttons.
 
-The volume keys work as everywhere in goodluckOS, with its overlay's volume bar; EmulationStation's own volume popup and its right-stick volume are off (Sound Settings and Frontend Developer Options turn them on). The main menu shows the battery, the volume, the brightness and the USB port's mode at the bottom. USB Port switches the cable between Files (HOME on the computer) and Network (the computer or a phone shares its internet with the console), as goodluckOS's System Settings does. With the internet on, Updates & Downloads -> Themes downloads more themes from Batocera's list. Quit closes EmulationStation, restarts or shuts down the console.
+The volume keys work as everywhere in goodluckOS, with its overlay's volume bar; EmulationStation's own volume popup and its right-stick volume are off (Sound Settings and Frontend Developer Options turn them on). On a goodluckOS without that overlay, such as v0.1.0, the first start turns the popup on. The main menu shows the battery, the volume, the brightness and the USB port's mode at the bottom. Where goodluckOS can switch the port, USB Port switches the cable between Files (HOME on the computer) and Network (the computer or a phone shares its internet with the console), as goodluckOS's System Settings does. With the internet on, Updates & Downloads -> Themes downloads more themes from Batocera's list. Quit closes EmulationStation, restarts or shuts down the console.
 
 EmulationStation stays in memory while a game runs, and uses no CPU: about 37 MB on the A33 with a few games, 51 MB on an R36H with 3,600 games. Games opened from it run on Mesa's driver, even those the launcher opens on ARM's Mali driver. With nothing moving on screen, it stops drawing and uses no CPU.
 
@@ -54,7 +75,7 @@ Menus that run Batocera's own programs (Wi-Fi, Bluetooth, Kodi, overclocking, th
 
 ### The battery
 
-Idle on the system view, Batocera's EmulationStation took 12 % of an A33 core, and 5 % with its "enhanced" power saver. This one takes none when nothing moves on screen. It checks for buttons every 15 ms, where SDL's wait is a 1 ms loop on these consoles. It opens the sound device only when a sound will play, so the codec and the headphone amplifier rest too. A long game name or description scrolls through once and then rests at its start, and a scrolling description wakes EmulationStation only for its next pixel. goodluckOS's overlay (the volume and brightness bars, the status bar) draws inside EmulationStation's frames, so a sleeping EmulationStation wakes for a moment when the overlay changes. Its own volume popup is off, and a volume key shows one bar, the same as in games.
+Idle on the system view, Batocera's EmulationStation took 12 % of an A33 core, and 5 % with its "enhanced" power saver. This one takes none when nothing moves on screen. It checks for buttons every 15 ms, where SDL's wait is a 1 ms loop on these consoles. It opens the sound device only when a sound will play, so the codec and the headphone amplifier rest too. A long game name or description scrolls through once and then rests at its start, and a scrolling description wakes EmulationStation only for its next pixel. goodluckOS's overlay (the volume and brightness bars, the status bar) draws inside EmulationStation's frames, so a sleeping EmulationStation wakes for a moment when the overlay changes. Where goodluckOS has that overlay, EmulationStation's own volume popup is off, and a volume key shows one bar, the same as in games.
 
 ### Left out
 
