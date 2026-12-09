@@ -1,6 +1,8 @@
 # EmulationStation for goodluckOS
 
-[Batocera](https://batocera.org)'s EmulationStation as an app for goodluckOS's App Installer: the themed game browser that players of other handheld systems know, on top of goodluckOS's own emulators. Nothing changes in the system, and goodluckOS's launcher stays as it is.
+[Batocera](https://batocera.org)'s EmulationStation, changed to run as an app from goodluckOS's App Installer: the themed game browser that players of other handheld systems know, on top of goodluckOS's own emulators. Nothing changes in the system, and goodluckOS's launcher stays as it is. It is not quite Batocera's program: [How it differs](#how-it-differs-from-batoceras) lists the changes.
+
+Tested on a GA36-MB (Allwinner A33) and an R36H (Rockchip RK3326).
 
 It shows the systems of the launcher's tabs, with the same ROM folders and the same emulators: each start reads the launcher's catalog (`apps.puppy`) and makes one system for each ROM folder that exists, the second card's folders included. Names, descriptions and pictures come from the `gamelist.xml` in each ROM folder, the file that goodluckOS's [Scraper](https://github.com/alvesmaicon/goodluckOS-scraper) writes.
 
@@ -30,13 +32,33 @@ The first start takes the launcher's language and confirm button (System Setting
 
 The volume keys work as everywhere in goodluckOS, with its overlay's volume bar; EmulationStation's own volume popup and its right-stick volume are off (Sound Settings and Frontend Developer Options turn them on). The main menu shows the battery, the volume, the brightness and the USB port's mode at the bottom. USB Port switches the cable between Files (HOME on the computer) and Network (the computer or a phone shares its internet with the console), as goodluckOS's System Settings does. With the internet on, Updates & Downloads -> Themes downloads more themes from Batocera's list. Quit closes EmulationStation, restarts or shuts down the console.
 
-EmulationStation stays in memory while a game runs: about 37 MB on the A33, and no CPU. Games opened from it run on Mesa's driver, even those the launcher opens on ARM's Mali driver. With nothing moving on screen, it stops drawing and uses no CPU.
+EmulationStation stays in memory while a game runs, and uses no CPU: about 37 MB on the A33 with a few games, 51 MB on an R36H with 3,600 games. Games opened from it run on Mesa's driver, even those the launcher opens on ARM's Mali driver. With nothing moving on screen, it stops drawing and uses no CPU.
 
 Its files stay in the app's folder, in `data/.emulationstation`: `es_settings.cfg` for the settings (delete it to start over from the launcher's), the themes, the collections and the log.
 
-### What goodluckOS's EmulationStation leaves out
+## How it differs from Batocera's
 
-Batocera's EmulationStation belongs to a whole system, and some of its menus run that system's programs or need its folders. These are hidden: RetroAchievements, netplay, Batocera's upgrade, save states (Batocera's are in its own folders and load through its own launcher), per-system emulator settings, Zaparoo, RomM, the keyboard layout and video previews (it plays no video: where a theme has one, it shows the game's picture).
+Batocera's EmulationStation belongs to a whole system: its emulator launcher, its scripts, its folders. This one runs on goodluckOS instead, so parts of it changed. The changes are in this branch, behind the `GOODLUCKOS` build option, and in `goodluckos/app/` (see [Building](#building)); each commit says what it changes and why.
+
+### Fitting goodluckOS
+
+goodluckOS starts EmulationStation as an app. Each start writes its list of systems from the launcher's catalog, so the systems, the ROM folders and the commands that open the games are the launcher's, and Batocera's emulator launcher is not needed. START + SELECT, which goodluckOS sends to the whole app, closes only the game, and EmulationStation waits until the game lets go of the screen and the sound before it draws again; in the menus it is a clean quit that saves the lists. During a game it hides its window, since the emulator needs the display. Restart and shut down go through goodluckOS's own commands, and Quit is back in the menu to go to the launcher. The translations come from the app's own files, since goodluckOS has no system locales, and a language change applies without a restart.
+
+The first start takes the language and the confirm button from the launcher and writes a few settings for a 640x480 handheld: nes-box at 4:3, a fade between systems instead of a slide, the "enhanced" power saver, no clock and no network indicator (goodluckOS's status bar has both). The main menu ends with the battery, volume, brightness and USB mode, then goodluckOS's version. USB Port takes the place of Batocera's Network Settings: goodluckOS's consoles have no Wi-Fi, and their USB cable is the network.
+
+### The network
+
+Batocera's EmulationStation asked a Zaparoo (NFC) service for its health at every start. That request is gone, and EmulationStation makes none on its own now: only the menus reach the network, for the theme list and its downloads, and for the scrapers. RetroAchievements and netplay are hidden, since goodluckOS's RetroArch never reads the logins EmulationStation keeps. Batocera's upgrade never shows: it downloads Batocera's upgrade script from GitHub and runs it. Theme downloads are faster too: with the TLS library in this build, Batocera's code read 16 kB every 20 ms, 0.8 MB/s.
+
+Menus that run Batocera's own programs (Wi-Fi, Bluetooth, Kodi, overclocking, the store, the bezel project, time zones, backups) don't show either. That takes no change in the code: EmulationStation looks for each program before it shows its menu, and goodluckOS has none of them.
+
+### The battery
+
+Idle on the system view, Batocera's EmulationStation took 12 % of an A33 core, and 5 % with its "enhanced" power saver. This one takes none when nothing moves on screen. It checks for buttons every 15 ms, where SDL's wait is a 1 ms loop on these consoles. It opens the sound device only when a sound will play, so the codec and the headphone amplifier rest too. A long game name or description scrolls through once and then rests at its start, and a scrolling description wakes EmulationStation only for its next pixel. goodluckOS's overlay (the volume and brightness bars, the status bar) draws inside EmulationStation's frames, so a sleeping EmulationStation wakes for a moment when the overlay changes. Its own volume popup is off, and a volume key shows one bar, the same as in games.
+
+### Left out
+
+Some menus need Batocera's launcher or its folders, so they are hidden: save states (Batocera's are in its own folders and load through its own launcher), Batocera's emulator options (per game and per system), Zaparoo, RomM, the keyboard layout, and the search for games with netplay or achievements. The build leaves out FreeImage and VLC, which goodluckOS doesn't have: pictures load through stb_image, and it plays no video (where a theme has one, it shows the game's picture).
 
 ## Building
 
