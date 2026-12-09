@@ -34,6 +34,13 @@ bool Zaparoo::isZaparooEnabled(long defaultDelay)
 	if (mChecked)
 		return mAvailable;
 
+#ifdef GOODLUCKOS
+	// No Zaparoo service on goodluckOS: asking for it logged an error at every start
+	mChecked = true;
+	mAvailable = false;
+	return false;
+#endif
+
 	HttpReqOptions options;
 	options.connectTimeout = defaultDelay;
 	HttpReq req("http://127.0.0.1:7497/health", &options);
