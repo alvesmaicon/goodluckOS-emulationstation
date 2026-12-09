@@ -392,6 +392,18 @@ HttpReq::Status HttpReq::status()
 
 		int handle_count;
 		CURLMcode merr = curl_multi_perform(s_multi_handle, &handle_count);
+
+		// A perform can stop after one TLS record (16 kB): read on while this transfer gets data, else downloads crawl at 1 MB/s
+		curl_off_t got = -1, now = 0;
+		for (int i = 0; i < 64 && (merr == CURLM_OK || merr == CURLM_CALL_MULTI_PERFORM); i++)
+		{
+			curl_easy_getinfo(mHandle, CURLINFO_SIZE_DOWNLOAD_T, &now);
+			if (now == got)
+				break;
+			got = now;
+			merr = curl_multi_perform(s_multi_handle, &handle_count);
+		}
+
 		if (merr != CURLM_OK && merr != CURLM_CALL_MULTI_PERFORM)
 		{
 			closeStream();
