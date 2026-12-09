@@ -5,8 +5,10 @@
 #include "utils/StringUtil.h"
 #include "PowerSaver.h"
 #include "Settings.h"
+#ifndef NO_VLC
 #include <vlc/vlc.h>
 #include <vlc/libvlc_version.h>
+#endif
 #include <SDL_mutex.h>
 #include <cmath>
 #include "SystemConf.h"
@@ -90,7 +92,9 @@ static void mediaplayer_release_async(VideoContext* ctx, libvlc_media_player_t* 
 
 	std::thread([p_mi, ctx]()
 		{			
+#ifndef NO_VLC
 			libvlc_media_player_release(p_mi);
+#endif
 			if (ctx) delete ctx;
 		}).detach();
 }
@@ -645,6 +649,7 @@ void _checkUpgradedVlcVersion()
 
 void VideoVlcComponent::init()
 {
+#ifndef NO_VLC
 	if (mVLC != nullptr)
 		return;
 
@@ -672,10 +677,12 @@ void VideoVlcComponent::init()
 	mVLC = libvlc_new(cmdline.size(), theArgs);
 
 	delete[] theArgs;
+#endif
 }
 
 void VideoVlcComponent::handleLooping()
 {
+#ifndef NO_VLC
 	if (mIsPlaying && mMediaPlayer && mMedia && !mIsParsing)
 	{
 		libvlc_state_t state = libvlc_media_player_get_state(mMediaPlayer);
@@ -728,10 +735,12 @@ void VideoVlcComponent::handleLooping()
 			libvlc_media_player_play(mMediaPlayer);
 		}
 	}
+#endif
 }
 
 void VideoVlcComponent::onMediaParsed()
 {
+#ifndef NO_VLC
 	StopWatch stopWatch("[VideoVlcComponent] onMediaParsed", LogDebug);
 
 	mVideoWidth = 0;
@@ -815,10 +824,12 @@ void VideoVlcComponent::onMediaParsed()
 	}	
 	
 	libvlc_media_player_play(mMediaPlayer);
+#endif
 }
 
 void VideoVlcComponent::startVideo()
 {
+#ifndef NO_VLC
 	if (mIsPlaying || !mVLC)
 		return;
 
@@ -889,6 +900,7 @@ void VideoVlcComponent::startVideo()
 #endif
 
 	onMediaParsed();
+#endif
 }
 
 void VideoVlcComponent::stopVideo()
@@ -917,7 +929,9 @@ void VideoVlcComponent::stopVideo()
 	if (mMedia)
 	{
 		mIsParsing = false;
+#ifndef NO_VLC
 		libvlc_media_release(mMedia); 
+#endif
 		mMedia = NULL;
 
 		PowerSaver::resume();
@@ -986,11 +1000,13 @@ void VideoVlcComponent::update(int deltaTime)
 	if (mConfig.showSnapshotNoVideo || mConfig.showSnapshotDelay)
 		mStaticImage.update(deltaTime);
 
+#ifndef NO_VLC
 	if (mIsParsing && mMedia != nullptr && libvlc_media_get_parsed_status(mMedia) != 0)
 	{
 		mIsParsing = false;
 		onMediaParsed();
 	}		
+#endif
 	
 	VideoComponent::update(deltaTime);
 }
@@ -1075,7 +1091,9 @@ void VideoVlcComponent::pauseVideo()
 		stopVideo();
 	else
 	{
+#ifndef NO_VLC
 		libvlc_media_player_pause(mMediaPlayer);
+#endif
 		
 		PowerSaver::resume();
 		AudioManager::setVideoPlaying(false);
@@ -1094,7 +1112,9 @@ void VideoVlcComponent::resumeVideo()
 	}
 
 	mIsPlaying = true;
+#ifndef NO_VLC
 	libvlc_media_player_play(mMediaPlayer);
+#endif
 	PowerSaver::pause();
 	AudioManager::setVideoPlaying(true);
 }

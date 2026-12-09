@@ -26,6 +26,8 @@ option(DISABLE_KODI "Set to ON to disable kodi in menu" OFF)
 option(ENABLE_PULSE "Set to ON to enable pulse audio (versus alsa)" OFF)
 option(ENABLE_TTS "Set to ON to enable text to speech" OFF)
 option(USE_SYSTEM_PUGIXML "Set to ON to use system-wide pugixml library" OFF)
+option(ENABLE_FREEIMAGE "Set to OFF to load images with stb_image only" ON)
+option(ENABLE_VLC "Set to OFF to build without video playback" ON)
 
 # Win32 default platform & directory detection
 if(WIN32)
@@ -193,13 +195,21 @@ else()
     find_package(OpenGLES REQUIRED)
 endif()
 find_package(Freetype REQUIRED)
-find_package(FreeImage REQUIRED)
+if(ENABLE_FREEIMAGE)
+  find_package(FreeImage REQUIRED)
+else()
+  add_definitions(-DNO_FREEIMAGE)
+endif()
 # batocera / background musics
 find_package(SDL2MIXER REQUIRED)
 # batocera / customisations
 find_package(SDL2 REQUIRED)
 find_package(CURL REQUIRED)
-find_package(VLC REQUIRED)
+if(ENABLE_VLC)
+  find_package(VLC REQUIRED)
+else()
+  add_definitions(-DNO_VLC)
+endif()
 find_package(RapidJSON REQUIRED)
 
 # FriBidi is only used to reorder right-to-left scripts (Arabic, Hebrew) at render time.

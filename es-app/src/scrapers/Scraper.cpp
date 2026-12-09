@@ -7,7 +7,9 @@
 #include "Log.h"
 #include "Settings.h"
 #include "SystemData.h"
+#ifndef NO_FREEIMAGE
 #include <FreeImage.h>
+#endif
 #include <fstream>
 #include "utils/FileSystemUtil.h"
 #include "utils/StringUtil.h"
@@ -695,6 +697,10 @@ bool resizeImage(const std::string& path, int maxWidth, int maxHeight)
 	if(maxWidth == 0 && maxHeight == 0)
 		return true;
 
+#ifdef NO_FREEIMAGE
+	// Kept at full size: the theme scales it when it is shown.
+	return true;
+#else
 	FREE_IMAGE_FORMAT format = FIF_UNKNOWN;
 	FIBITMAP* image = NULL;
 	
@@ -774,6 +780,7 @@ bool resizeImage(const std::string& path, int maxWidth, int maxHeight)
 		LOG(LogError) << "Failed to save resized image!";
 
 	return saved;
+#endif
 }
 
 std::string Scraper::getSaveAsPath(FileData* game, const MetaDataId metadataId, const std::string& extension)

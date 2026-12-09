@@ -9,7 +9,9 @@
 #include <nanosvg/nanosvgrast.h>
 #include <string.h>
 #include <algorithm>
+#ifndef NO_VLC
 #include <vlc/vlc.h>
+#endif
 
 #include "Settings.h"
 #include "utils/ZipFile.h"
@@ -338,6 +340,9 @@ bool TextureData::loadFromVideo()
 
 	if (!Utils::FileSystem::exists(localFile))
 	{
+#ifdef NO_VLC
+		return false;
+#else
 		Utils::FileSystem::createDirectory(Utils::FileSystem::getParent(localFile));
 
 		libvlc_instance_t *vlcInstance = nullptr;
@@ -405,6 +410,7 @@ bool TextureData::loadFromVideo()
 		libvlc_media_player_release(vlcMediaPlayer);
 		libvlc_media_release(vlcMedia);
 		libvlc_release(vlcInstance);
+#endif
 	}
 
 	if (Utils::FileSystem::exists(localFile))

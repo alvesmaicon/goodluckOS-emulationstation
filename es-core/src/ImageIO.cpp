@@ -1,7 +1,9 @@
 #include "ImageIO.h"
 
 #include "Log.h"
+#ifndef NO_FREEIMAGE
 #include <FreeImage.h>
+#endif
 #include <string.h>
 #include "utils/FileSystemUtil.h"
 #include "utils/StringUtil.h"
@@ -26,6 +28,12 @@
 #define STB_IMAGE_STATIC
 #define STB_IMAGE_IMPLEMENTATION
 #define STBI_ONLY_PNG
+#ifdef NO_FREEIMAGE
+#define STBI_ONLY_JPEG
+#define STBI_ONLY_BMP
+#define STBI_ONLY_GIF
+#define STBI_ONLY_TGA
+#endif
 #define STBI_NO_STDIO
 #include "utils/stb_image.h"
 
@@ -101,20 +109,29 @@ namespace
 			data[4] == 0x0D && data[5] == 0x0A &&
 			data[6] == 0x1A && data[7] == 0x0A;
 
+#ifdef NO_FREEIMAGE
+		if (size > static_cast<size_t>(std::numeric_limits<int>::max()))
+#else
 		if (!isPng || size > static_cast<size_t>(std::numeric_limits<int>::max()))
+#endif
 			return nullptr;
 
-		const auto gamma = pngGamma(data, size);
+		const auto gamma = isPng ? pngGamma(data, size) : 0;
 		const double displayGamma = 2.2 * gamma / 100000.0;
 		// Use the same rounding and cutoff as libpng.
 		const double exponent = gamma ? std::round(100000.0 / displayGamma) / 100000.0 : 1.0;
-		const bool correctGamma = gamma && (displayGamma < 0.95 || exponent < 0.95);
+		bool correctGamma = gamma && (displayGamma < 0.95 || exponent < 0.95);
 		unsigned char gammaTable[256];
 		if (correctGamma)
 		{
 			// Let FreeImage handle colors this table can't match.
 			if (size < 33 || data[24] != 8 || gamma < 1000 || gamma > 1000000)
+#ifdef NO_FREEIMAGE
+				correctGamma = false;
+			else
+#else
 				return nullptr;
+#endif
 
 			for (int i = 0; i < 256; ++i)
 				gammaTable[i] = static_cast<unsigned char>(std::lround(255 * std::pow(i / 255.0, exponent)));
@@ -196,6 +213,7 @@ namespace
 		return output.release();
 	}
 
+#ifndef NO_FREEIMAGE
 	FIBITMAP* resizeBitmap(FIBITMAP* source, int width, int height)
 	{
 		const unsigned int bpp = FreeImage_GetBPP(source);
@@ -244,6 +262,7 @@ namespace
 
 		return FreeImage_Rescale(source, width, height, FILTER_BOX);
 	}
+#endif
 }
 
 unsigned char* ImageIO::loadFromMemoryRGBA32(const unsigned char * data, const size_t size, size_t & width, size_t & height, MaxSizeInfo* maxSize, Vector2i* baseSize, Vector2i* packedSize, int subImageIndex)
@@ -263,6 +282,14 @@ unsigned char* ImageIO::loadFromMemoryRGBA32(const unsigned char * data, const s
 	if (data == nullptr || size == 0)
 		return nullptr;
 
+#ifdef NO_FREEIMAGE
+	// Animated GIFs show their first frame.
+	unsigned char* result = loadStbRGBA(data, size, width, height, maxSize, baseSize, packedSize);
+	if (result == nullptr)
+		LOG(LogError) << "Error - Failed to load image from memory: " << stbi_failure_reason();
+
+	return result;
+#else
 	if (subImageIndex < 0)
 	{
 		unsigned char* result = loadStbRGBA(data, size, width, height, maxSize, baseSize, packedSize);
@@ -453,6 +480,7 @@ unsigned char* ImageIO::loadFromMemoryRGBA32(const unsigned char * data, const s
 	}
 
 	return nullptr;
+#endif
 }
 
 void ImageIO::flipPixelsVert(unsigned char* imagePx, const size_t& width, const size_t& height)
@@ -571,6 +599,9 @@ bool ImageIO::getMultiBitmapInformation(const std::string& path, int& totalFrame
 	totalFrames = 1;
 	frameTime = 0;
 
+#ifdef NO_FREEIMAGE
+	return false;
+#else
 	FREE_IMAGE_FORMAT fileFormat;
 
 #if WIN32
@@ -639,4 +670,5 @@ bool ImageIO::getMultiBitmapInformation(const std::string& path, int& totalFrame
 	delete[] data;
 
 	return result;
+#endif
 }

@@ -35,7 +35,9 @@
 #include "NetworkThread.h"
 #include "scrapers/ThreadedScraper.h"
 #include "ThreadedHasher.h"
+#ifndef NO_FREEIMAGE
 #include <FreeImage.h>
+#endif
 #include "ImageIO.h"
 #include "components/VideoVlcComponent.h"
 #include <csignal>

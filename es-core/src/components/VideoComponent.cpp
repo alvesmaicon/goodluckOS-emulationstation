@@ -119,6 +119,9 @@ void VideoComponent::onSizeChanged()
 
 bool VideoComponent::setVideo(std::string path, bool checkFileExists)
 {
+#ifdef NO_VLC
+	path.clear();
+#endif
 	if (path == mVideoPath)
 		return !path.empty();
 
