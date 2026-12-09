@@ -4,6 +4,7 @@
 #include "Log.h"
 #include "Settings.h"
 #include "LocaleES.h"
+#include "PowerSaver.h"
 
 #define AUTO_SCROLL_RESET_DELAY 6000
 #define AUTO_SCROLL_DELAY 6000 // ms to wait before we start to scroll
@@ -455,6 +456,8 @@ void TextComponent::update(int deltaTime)
 		
 		if (textLength > limit)
 		{
+			PowerSaver::stayAwake();
+
 			// loop
 			// pixels per second ( based on nes-mini font at 1920x1080 to produce a speed of 200 )
 			const float speed = mFont->sizeText("ABCDEFGHIJKLMNOPQRSTUVWXYZ").x() * 0.247f;
@@ -493,6 +496,7 @@ void TextComponent::update(int deltaTime)
 
 		if (textLength > limit)
 		{
+			PowerSaver::stayAwake();
 			mMarqueeTime += deltaTime;
 
 			while (mMarqueeTime >= mAutoScrollSpeed)

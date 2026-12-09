@@ -761,8 +761,11 @@ int main(int argc, char* argv[])
 		int screenSaverTimeout = screensaver.getNextUpdateTimeout();
 		bool screenSaverWait = screenSaverTimeout > 0;
 
+		bool stillMoving = PowerSaver::takeStayAwake();
+
 		bool ps_standby =
 			!screenSaverWait &&
+			!stillMoving &&
 			PowerSaver::getState() &&
 			(int)SDL_GetTicks() - ps_time > PowerSaver::getMode();
 

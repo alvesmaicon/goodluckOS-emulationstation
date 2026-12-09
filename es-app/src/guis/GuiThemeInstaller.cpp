@@ -349,7 +349,7 @@ std::vector<HelpPrompt> GuiThemeInstaller::getHelpPrompts()
 //////////////////////////////////////////////////////////////
 
 GuiBatoceraThemeEntry::GuiBatoceraThemeEntry(Window* window, BatoceraTheme& entry) :
-	ComponentGrid(window, Vector2i(5, 4))
+	ComponentGrid(window, Vector2i(5, 5))
 {
 	mEntry = entry;
 
@@ -387,8 +387,6 @@ GuiBatoceraThemeEntry::GuiBatoceraThemeEntry(Window* window, BatoceraTheme& entr
 			details = details + _U("\uf006 ");		
 	}
 
-	details = details + "\r\n";
-	details = details + _U("\uf0AC  ") + entry.url;
 
 	if (mIsCurrentTheme)
 		details = _U("\uf05A  ") + _("CURRENT THEME") + std::string("  ") + details;
@@ -398,9 +396,14 @@ GuiBatoceraThemeEntry::GuiBatoceraThemeEntry(Window* window, BatoceraTheme& entr
 	mSubstring = std::make_shared<TextComponent>(mWindow, details, theme->TextSmall.font, theme->Text.color);
 	mSubstring->setOpacity(192);
 
+	// A line of its own that scrolls while the row is selected: wrapped, a long link ran over the next row at 640x480
+	mUrl = std::make_shared<TextComponent>(mWindow, mIsPending ? "" : _U("\uf0AC  ") + entry.url, theme->TextSmall.font, theme->Text.color);
+	mUrl->setOpacity(192);
+
 	setEntry(mImage, Vector2i(0, 1), false, true);
 	setEntry(mText, Vector2i(2, 1), false, true);
 	setEntry(mSubstring, Vector2i(2, 2), false, true);
+	setEntry(mUrl, Vector2i(2, 3), false, true);
 
 	float windowWidth = WINDOW_WIDTH;
 
@@ -415,9 +418,10 @@ GuiBatoceraThemeEntry::GuiBatoceraThemeEntry(Window* window, BatoceraTheme& entr
 	setColWidthPerc(3, 0.002f, false);
 	setColWidthPerc(4, refImageWidth, false);
 
-	setRowHeightPerc(0, (itemHeight - mText->getSize().y() - mSubstring->getSize().y()) / itemHeight / 2.0f, false);
+	setRowHeightPerc(0, (itemHeight - mText->getSize().y() - mSubstring->getSize().y() - mUrl->getSize().y()) / itemHeight / 2.0f, false);
 	setRowHeightPerc(1, mText->getSize().y() / itemHeight, false);
 	setRowHeightPerc(2, mSubstring->getSize().y() / itemHeight, false);
+	setRowHeightPerc(3, mUrl->getSize().y() / itemHeight, false);
 
 	if (mIsPending)
 	{
@@ -429,6 +433,7 @@ GuiBatoceraThemeEntry::GuiBatoceraThemeEntry(Window* window, BatoceraTheme& entr
 		mImage->setOpacity(120);
 		mText->setOpacity(150);
 		mSubstring->setOpacity(120);
+		mUrl->setOpacity(120);
 	}
 	
 	if (!mEntry.image.empty())
@@ -440,7 +445,7 @@ GuiBatoceraThemeEntry::GuiBatoceraThemeEntry(Window* window, BatoceraTheme& entr
 		mPreviewImage->setMaxSize(maxSize);
 		mPreviewImage->setRoundCorners(0.03f);
 
-		setEntry(mPreviewImage, Vector2i(4, 0), false, false, Vector2i(1, 4));
+		setEntry(mPreviewImage, Vector2i(4, 0), false, false, Vector2i(1, 5));
 	}
 		
 	setSize(Vector2f(0, itemHeight));
@@ -451,6 +456,20 @@ void GuiBatoceraThemeEntry::setColor(unsigned int color)
 	mImage->setColor(color);
 	mText->setColor(color);
 	mSubstring->setColor(color);
+	mUrl->setColor(color);
+}
+
+void GuiBatoceraThemeEntry::onFocusGained()
+{
+	ComponentGrid::onFocusGained();
+	mUrl->setAutoScroll(true);
+	mUrl->onShow(); // the row was built before it joined the shown list: from the start, and showing
+}
+
+void GuiBatoceraThemeEntry::onFocusLost()
+{
+	ComponentGrid::onFocusLost();
+	mUrl->setAutoScroll(false);
 }
 
 void GuiBatoceraThemeEntry::update(int deltaTime)

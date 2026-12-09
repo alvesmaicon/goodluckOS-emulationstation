@@ -25,11 +25,14 @@ public:
 	virtual void setColor(unsigned int color);
 
 	void update(int deltaTime) override;
+	void onFocusGained() override;
+	void onFocusLost() override;
 
 private:
 	std::shared_ptr<TextComponent>  mImage;
 	std::shared_ptr<TextComponent>  mText;
 	std::shared_ptr<TextComponent>  mSubstring;
+	std::shared_ptr<TextComponent>  mUrl;
 
 	std::shared_ptr<ImageComponent>  mPreviewImage;
 

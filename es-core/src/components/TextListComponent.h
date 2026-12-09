@@ -12,6 +12,7 @@
 #include "Settings.h"
 #include "Window.h"
 #include "InputManager.h"
+#include "PowerSaver.h"
 #include "utils/Delegate.h"
 #include "CarouselComponent.h"
 #include "BindingManager.h"
@@ -543,6 +544,8 @@ void TextListComponent<T>::update(int deltaTime)
 
 		if (textLength > limit)
 		{
+			PowerSaver::stayAwake();
+
 			// loop
 			// pixels per second ( based on nes-mini font at 1920x1080 to produce a speed of 200 )
 			const float speed = mFont->sizeText("ABCDEFGHIJKLMNOPQRSTUVWXYZ").x() * 0.247f;

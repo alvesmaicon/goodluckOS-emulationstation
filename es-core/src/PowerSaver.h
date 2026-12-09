@@ -62,7 +62,12 @@ public:
 	static void runningScreenSaver(bool state);
 	static bool isScreenSaverActive();
 
+	// What still moves on screen (a scrolling text) calls it at each update: no standby after that frame
+	static void stayAwake() { mStayAwake = true; }
+	static bool takeStayAwake() { bool awake = mStayAwake; mStayAwake = false; return awake; }
+
 private:
+	static bool mStayAwake;
 	static void setState(bool state);
 
 	static bool mHasPushedEvent;
