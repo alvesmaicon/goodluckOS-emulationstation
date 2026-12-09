@@ -1,0 +1,4 @@
+#!/bin/sh
+# doas -n <command>: a stand-in that runs it as the caller
+[ "$1" = -n ] && shift
+exec "$@"

@@ -1,7 +1,30 @@
 #!/bin/sh
 # EmulationStation with goodluckOS's own systems: es_systems.cfg comes from the launcher's catalog at each start
 D=$PWD/data
-mkdir -p "$D/.emulationstation"
-awk -f gen-systems.awk /usr/share/puppy/apps.puppy /home/player/apps.puppy 2>/dev/null > "$D/.emulationstation/es_systems.cfg"
-[ -f "$D/.emulationstation/es_input.cfg" ] || cp es_input.cfg "$D/.emulationstation/"
+E=$D/.emulationstation
+mkdir -p "$E"
+awk -f gen-systems.awk /usr/share/puppy/apps.puppy /home/player/apps.puppy 2>/dev/null > "$E/es_systems.cfg"
+[ -f "$E/es_input.cfg" ] || cp es_input.cfg "$E/"
+
+# The first start: the launcher's language, nes-box at 4:3, the console's volume control
+if [ ! -f "$E/es_settings.cfg" ]; then
+    lang=$(sed -n 's/^language=//p' /home/player/.config/puppy/settings 2>/dev/null | tr - _)
+    mixer=Headphone
+    amixer -c 0 sget Headphone >/dev/null 2>&1 || mixer=Master
+    theme=
+    [ -d "$E/themes/es-theme-nes-box" ] && theme=es-theme-nes-box
+    cat > "$E/es_settings.cfg" <<EOF
+<?xml version="1.0"?>
+<config>
+  <string name="Language" value="${lang:-en_US}" />
+  <string name="ThemeSet" value="$theme" />
+  <string name="subset.Emulationstation Screen" value="4:3" />
+  <string name="AudioCard" value="hw:0" />
+  <string name="AudioDevice" value="$mixer" />
+  <bool name="ShowNetworkIndicator" value="false" />
+  <bool name="DrawClock" value="false" />
+</config>
+EOF
+fi
+
 exec ./emulationstation --home "$D" --no-splash "$@"

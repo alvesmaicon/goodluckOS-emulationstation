@@ -8,9 +8,12 @@
 #   goodluckos/build.sh native               the ES for this machine, in goodluckos/out/native
 #   goodluckos/build.sh shot <name> "<keys>" the native ES in Xvfb on a made-up console (test/console), a screenshot at
 #                                            each "|" in out/shots (keys: xdotool names, "_" waits a second; SHOT_THEME
-#                                            picks the theme, SHOT_SCREEN nes-box's screen subset)
+#                                            picks the theme, SHOT_SCREEN nes-box's screen subset, SHOT_LANG the
+#                                            launcher's language, as pt-BR)
 #   goodluckos/build.sh closure              the libraries the console's binary needs that the rootfs in
 #                                            test/rootfs-libs.txt lacks
+#   goodluckos/build.sh term                 START + SELECT as appd sends it, SIGTERM to every process of the app:
+#                                            during a game only the game closes, in the menu ES closes cleanly
 # Runs in the goodluckos-es image (Dockerfile). The build writes into its source tree (the binary, translations), so
 # it works on a copy in the es-work volume, where downloads and build trees stay too.
 set -euo pipefail
@@ -21,8 +24,8 @@ IMAGE=goodluckos-es
 if [ ! -f /.dockerenv ]; then
     docker image inspect $IMAGE >/dev/null 2>&1 || docker build -t $IMAGE "$HERE"
     export APP_VERSION="${APP_VERSION:-$(git -C "$HERE" describe --tags --match 'v*' --always 2>/dev/null || echo dev)}"
-    export SHOT_THEME="${SHOT_THEME:-}" SHOT_SCREEN="${SHOT_SCREEN:-}"
-    exec docker run --rm -i -e APP_VERSION -e SHOT_THEME -e SHOT_SCREEN \
+    export SHOT_THEME="${SHOT_THEME:-}" SHOT_SCREEN="${SHOT_SCREEN:-}" SHOT_LANG="${SHOT_LANG:-}"
+    exec docker run --rm -i -e APP_VERSION -e SHOT_THEME -e SHOT_SCREEN -e SHOT_LANG \
         -v "$(dirname "$HERE"):/repo" -v es-work:/work $IMAGE /repo/goodluckos/build.sh "$@"
 fi
 
@@ -37,7 +40,7 @@ CURL_SHA=aa1b66a70eace83dc624508745646c08ae561de512ab403adffb93ac87fc72e6
 THEMES="es-theme-nes-box Jetup13/es-theme-nes-box 6715fa2d8330edf3cbad6af0e7d57f9dec889fe3
 epic-cody CodyV59/es-theme-epic-cody-RG351V b810e33851f2df0f86e9e2570cddab3a40961f8f"
 OPTS=(-DCMAKE_BUILD_TYPE=Release -DGLES2=ON -DCEC=OFF -DENABLE_PULSE=OFF -DBATOCERA=OFF -DDISABLE_KODI=ON
-      -DENABLE_FREEIMAGE=OFF -DENABLE_VLC=OFF -DCMAKE_POLICY_VERSION_MINIMUM=3.5)
+      -DENABLE_FREEIMAGE=OFF -DENABLE_VLC=OFF -DGOODLUCKOS=ON -DCMAKE_POLICY_VERSION_MINIMUM=3.5)
 mkdir -p "$W/dl" "$OUT"
 
 # curl with mbedTLS linked in, as a static library in $W/curl-arm
@@ -88,13 +91,12 @@ console() {
     mkdir -p "$P/licenses"
     arm-linux-gnueabihf-strip -o "$P/emulationstation" "$s/emulationstation"
     cp -r "$s/resources" "$P/"
-    for f in "$s"/locale/lang/*/LC_MESSAGES/emulationstation2.mo; do
-        mkdir -p "$(dirname "$P/${f#"$s/"}")"
-        cp "$f" "$P/${f#"$s/"}"
-    done
+    translations "$P/resources"
     cp $G/app/run.sh $G/app/gen-systems.awk $G/app/es_input.cfg "$P/"
     [ -f $G/app/icon.png ] && cp $G/app/icon.png "$P/"
     sed "s/@VERSION@/$APP_VERSION/" $G/app/app.puppy > "$P/app.puppy"
+    echo "${APP_VERSION#v}" > "$P/version.info"
+    echo "EmulationStation" > "$P/about.info"
     cp /repo/LICENSE.md "$P/licenses/emulationstation.txt"
     cp /repo/opensans_license.txt "$P/licenses/open-sans.txt"
     cp /repo/ubuntu_licence.txt "$P/licenses/ubuntu-font.txt"
@@ -103,6 +105,15 @@ console() {
     echo "emulationstation: $(stat -c %s "$P/emulationstation") bytes, needs $(needed "$P/emulationstation" | tr '\n' ' ')glibc $(
         arm-linux-gnueabihf-objdump -T "$P/emulationstation" | grep -oE 'GLIBC_[0-9.]+' | sort -Vu | tail -1)"
     echo "out/EmulationStation: $(du -sh "$P" | cut -f1)"
+}
+
+# The .po files, which ES reads itself on goodluckOS: <resources dir>
+translations() {
+    local f
+    for f in /repo/locale/lang/*/LC_MESSAGES/emulationstation2.po; do
+        mkdir -p "$1/locale/lang/$(basename "$(dirname "$(dirname "$f")")")/LC_MESSAGES"
+        cp "$f" "$1/locale/lang/$(basename "$(dirname "$(dirname "$f")")")/LC_MESSAGES/"
+    done
 }
 
 # Each theme at its commit, unpacked once into $W/themes/<name>
@@ -176,7 +187,10 @@ fake_console() {
     mkdir -p $A/data/.emulationstation/themes
     cp -r $G/app/. $A/
     cp "$OUT/native/emulationstation" $A/
+    echo "${APP_VERSION#v}" > $A/version.info
+    echo "EmulationStation" > $A/about.info
     cp -r "$W/src-native/resources" $A/
+    translations $A/resources
     while read -r name repo sha; do
         ln -s "$W/themes/$name" "$A/data/.emulationstation/themes/$name"
     done <<< "$THEMES"
@@ -187,12 +201,16 @@ shot() {
     native
     themes
     fake_console
+    [ -n "$SHOT_LANG" ] && printf 'language=%s\n' "$SHOT_LANG" > /home/player/.config/puppy/settings
     if [ -n "$SHOT_THEME" ]; then
         cat > $A/data/.emulationstation/es_settings.cfg <<EOF
 <?xml version="1.0"?>
 <config>
+  <string name="Language" value="$(echo "${SHOT_LANG:-en_US}" | tr - _)" />
   <string name="ThemeSet" value="$SHOT_THEME" />
   <string name="subset.Emulationstation Screen" value="${SHOT_SCREEN:-4:3}" />
+  <bool name="ShowNetworkIndicator" value="false" />
+  <bool name="DrawClock" value="false" />
 </config>
 EOF
     fi
@@ -216,11 +234,56 @@ EOF
     grep -E 'ERROR|WARN' $A/data/.emulationstation/es_log.txt 2>/dev/null | grep -v 'could not find' | cut -c1-200 | head -20 || true
 }
 
+# A check of term: prints "ok <what>" or "FAIL <what>", counting failures in $failed
+check() {
+    if eval "$1"; then echo "ok $2"; else echo "FAIL $2"; failed=$((failed + 1)); fi
+}
+
+term() {
+    local A=/home/player/apps/EmulationStation es failed=0
+    native
+    themes
+    fake_console
+    mkdir -p /home/player/roms/test
+    : > /home/player/roms/test/Game.bin
+    printf '[ARCHIVE]\nNAME=Test\nCOMMAND=sleep 30; true %%s\nENTRY_DIRECTORIES=/home/player/roms/test\nENTRY_EXTENSIONS=bin\n' \
+        >> /home/player/apps.puppy
+    cat > $A/data/.emulationstation/es_settings.cfg <<EOF
+<?xml version="1.0"?>
+<config>
+  <string name="StartupSystem" value="test" />
+  <bool name="StartupOnGameList" value="true" />
+</config>
+EOF
+    Xvfb :99 -screen 0 640x480x24 -nolisten tcp >/dev/null 2>&1 &
+    local X=$!
+    sleep 1
+    # appd's app group as a process group of its own
+    (set +e; cd $A; DISPLAY=:99 SDL_VIDEODRIVER=x11 SDL_AUDIODRIVER=dummy HOME=/home/player setsid sh run.sh >/tmp/es.out 2>&1
+        echo $? > /tmp/es.exit) &
+    sleep 9
+    es=$(ps -o pid= -C emulationstation | head -1 | tr -d ' ')
+    DISPLAY=:99 xdotool key Escape
+    sleep 3
+    check 'ps -C sleep >/dev/null' "the game starts"
+    kill -TERM -- "-$es"
+    sleep 3
+    check '! ps -C sleep >/dev/null' "START + SELECT closes the game"
+    check 'ps -p "$es" >/dev/null' "and ES stays"
+    kill -TERM -- "-$es"
+    sleep 4
+    check '! ps -p "$es" >/dev/null' "START + SELECT in the menu closes ES"
+    check '[ "$(cat /tmp/es.exit 2>/dev/null)" = 0 ]' "cleanly"
+    kill $X 2>/dev/null || true
+    return $((failed > 0))
+}
+
 case "${1:-}" in
     "") console ;;
     app) app ;;
     native) native ;;
     shot) [ $# -eq 3 ] || { echo "usage: goodluckos/build.sh shot <name> \"<keys>\""; exit 2; }; shot "$2" "$3" ;;
     closure) closure ;;
-    *) sed -n '2,15p' "$0"; exit 2 ;;
+    term) term ;;
+    *) sed -n '2,17p' "$0"; exit 2 ;;
 esac
