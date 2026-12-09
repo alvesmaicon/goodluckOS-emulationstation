@@ -2258,6 +2258,9 @@ bool ApiSystem::isScriptingSupported(ScriptId script)
 	// Batocera's emulator options: goodluckOS's launch commands don't read them
 	if (script == GAMESETTINGS || script == DECORATIONS || script == SHADERS || script == VIDEOFILTERS)
 		return false;
+	// Nor RetroAchievements and netplay; Batocera's upgrade would download its script from GitHub and run it
+	if (script == RETROACHIVEMENTS || script == NETPLAY || script == UPGRADE || script == UPGRADEVIATORRENT)
+		return false;
 #endif
 
 	std::vector<std::string> executables;
