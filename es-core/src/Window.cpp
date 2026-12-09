@@ -467,7 +467,11 @@ void Window::update(int deltaTime)
 	for (auto extra : mScreenExtras)
 		extra->update(deltaTime);
 
+#ifdef GOODLUCKOS
+	if (mVolumeInfo && Settings::VolumePopup()) // hidden, it would still hold the power saver off for 2 s
+#else
 	if (mVolumeInfo)
+#endif
 		mVolumeInfo->update(deltaTime);
 
 	mFrameTimeElapsed += deltaTime;

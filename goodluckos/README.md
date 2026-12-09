@@ -28,7 +28,7 @@ For names, descriptions and pictures, use goodluckOS's [Scraper](https://github.
 
 The first start takes the launcher's language and confirm button (System Settings -> Input Settings -> Confirm button). After that they are EmulationStation's own settings: the language in System Settings, the buttons in System Settings -> Frontend Developer Options -> Switch confirm & cancel buttons.
 
-The main menu shows the battery, the volume, the brightness and the USB port's mode at the bottom. USB Port switches the cable between Files (HOME on the computer) and Network (the computer or a phone shares its internet with the console), as goodluckOS's System Settings does. With the internet on, Updates & Downloads -> Themes downloads more themes from Batocera's list. Quit closes EmulationStation, restarts or shuts down the console.
+The volume keys work as everywhere in goodluckOS, with its overlay's volume bar; EmulationStation's own volume popup and its right-stick volume are off (Sound Settings and Frontend Developer Options turn them on). The main menu shows the battery, the volume, the brightness and the USB port's mode at the bottom. USB Port switches the cable between Files (HOME on the computer) and Network (the computer or a phone shares its internet with the console), as goodluckOS's System Settings does. With the internet on, Updates & Downloads -> Themes downloads more themes from Batocera's list. Quit closes EmulationStation, restarts or shuts down the console.
 
 EmulationStation stays in memory while a game runs: about 37 MB on the A33, and no CPU. Games opened from it run on Mesa's driver, even those the launcher opens on ARM's Mali driver. With nothing moving on screen, it stops drawing and uses no CPU.
 

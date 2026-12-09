@@ -24,7 +24,11 @@ IMPLEMENT_STATIC_BOOL_SETTING(DrawClock, true)
 IMPLEMENT_STATIC_BOOL_SETTING(ClockMode12, false)
 IMPLEMENT_STATIC_BOOL_SETTING(DrawFramerate, false)
 IMPLEMENT_STATIC_BOOL_SETTING(UseFileCache, true)
+#ifdef GOODLUCKOS
+IMPLEMENT_STATIC_BOOL_SETTING(VolumePopup, false) // goodluckOS's overlay shows the volume, over games too
+#else
 IMPLEMENT_STATIC_BOOL_SETTING(VolumePopup, true)
+#endif
 IMPLEMENT_STATIC_BOOL_SETTING(BackgroundMusic, true)
 IMPLEMENT_STATIC_BOOL_SETTING(VSync, true)
 IMPLEMENT_STATIC_BOOL_SETTING(PreloadMedias, false)
@@ -300,7 +304,11 @@ void Settings::setDefaults()
 	mBoolMap["ScreenSaverVideoMute"] = false;
 	mBoolMap["VideoLowersMusic"] = true;
 	mBoolMap["VolumePopup"] = Settings::_VolumePopup;
+#ifdef GOODLUCKOS
+	mBoolMap["RightStickVolume"] = false; // the volume keys do it, with goodluckOS's overlay
+#else
 	mBoolMap["RightStickVolume"] = true;
+#endif
 
 	mIntMap["MusicVolume"] = 128;
 	mIntMap["audio.ingame_volume"] = 70;
