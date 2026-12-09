@@ -995,7 +995,7 @@ bool ViewController::input(InputConfig* config, Input input)
 		ResourceManager::getInstance()->reloadAll();
 
 		ViewController::get()->reloadAll(mWindow);
-#if WIN32
+#if WIN32 || defined(GOODLUCKOS)
 		EsLocale::reset();
 #endif
 		mWindow->closeSplashScreen();

@@ -14,6 +14,7 @@
 #include <arpa/inet.h>
 #include <sys/wait.h>
 #include <unistd.h>
+#include <signal.h>
 #endif
 
 #include <fcntl.h>
@@ -163,7 +164,16 @@ namespace Utils
 			  cmdOutput = "((((" + cmd_utf8 + " 2> /dev/null ; echo $? >&3) | head -300 > /dev/null) 3>&1) | (read xs; exit $xs))";
 
 			if (waitForExit) {
+#ifdef GOODLUCKOS
+			  // START + SELECT sends SIGTERM to the whole app: the game closes, ES stays. A handler, not SIG_IGN, which the game would inherit.
+			  struct sigaction stay = {}, previous;
+			  stay.sa_handler = [](int) {};
+			  sigaction(SIGTERM, &stay, &previous);
 			  int n = system(cmdOutput.c_str());
+			  sigaction(SIGTERM, &previous, nullptr);
+#else
+			  int n = system(cmdOutput.c_str());
+#endif
 			  return WEXITSTATUS(n);
 			}
 
@@ -196,6 +206,8 @@ namespace Utils
 		{
 #ifdef WIN32 // windows
 			return system("shutdown -s -t 0");
+#elif defined(GOODLUCKOS) // the fork's message script, or the plain command upstream allows
+			return system("doas -n /usr/local/bin/power-action.sh poweroff || doas -n /sbin/poweroff");
 #else // osx / linux
 		return system("shutdown -P -h now");
 #endif
@@ -205,6 +217,8 @@ namespace Utils
 		{
 #ifdef WIN32 // windows
 			return system("shutdown -r -t 0");
+#elif defined(GOODLUCKOS)
+			return system("doas -n /usr/local/bin/power-action.sh reboot || doas -n /sbin/reboot");
 #else // osx / linux
 			return system("shutdown -r now");
 #endif

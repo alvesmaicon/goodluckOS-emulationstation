@@ -281,7 +281,7 @@ void Log::init(const std::string& name)
     // signal(SIGSEGV, crashHandler); // It's already managed by main()
     signal(SIGABRT, crashHandler);
 
-#ifndef WIN32
+#if !defined(WIN32) && !defined(GOODLUCKOS)
     // Before the disabled-log return, else SDL takes SIGTERM and ES ignores it
     signal(SIGTERM, crashHandler);
 #endif

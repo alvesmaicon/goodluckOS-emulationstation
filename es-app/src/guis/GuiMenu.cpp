@@ -38,6 +38,9 @@
 
 #include "SystemConf.h"
 #include "ApiSystem.h"
+#ifdef GOODLUCKOS
+#include "GoodluckOS.h"
+#endif
 #include "InputManager.h"
 #include "AudioManager.h"
 #include "FavoriteMusicManager.h"
@@ -194,6 +197,10 @@ GuiMenu::GuiMenu(Window *window, bool animate) : GuiComponent(window), mMenu(win
 			addEntry(_("CONFIGURE INPUT"), true, [this] { openConfigInput(); }, "iconControllers");
 
 		addEntry(_("SOUND SETTINGS").c_str(), true, [this] { openSoundSettings(); }, "iconSound");
+#ifdef GOODLUCKOS
+		if (GoodluckOS::canSwitchUsb())
+			addEntry(_("USB PORT").c_str(), true, [this] { openUsbSettings(); }, "iconNetwork");
+#endif
 		addEntry(_("GAME COLLECTION SETTINGS").c_str(), true, [this] { openCollectionSystemSettings(); }, "iconAdvanced");
 
 		if (!ApiSystem::getInstance()->isScriptingSupported(ApiSystem::GAMESETTINGS))
@@ -233,6 +240,11 @@ GuiMenu::GuiMenu(Window *window, bool animate) : GuiComponent(window), mMenu(win
 	addEntry(_("QUIT"), !Settings::getInstance()->getBool("ShowOnlyExit") || !Settings::getInstance()->getBool("ShowExit"), [this] { openQuitMenu(); }, "iconQuit");
 #else
 	addEntry(_("QUIT").c_str(), true, [this] { openQuitMenu(); }, "iconQuit");
+#endif
+
+#ifdef GOODLUCKOS
+	addEntry(GoodluckOS::statusLine(), false, nullptr);
+	addEntry(_("DISTRO VERSION") + ": " + GoodluckOS::version(), false, nullptr);
 #endif
 
 	addChild(&mMenu);
@@ -4796,6 +4808,45 @@ void GuiMenu::openWifiNetwork(const std::string& slot, const std::function<void(
 }
 #endif
 
+#ifdef GOODLUCKOS
+void GuiMenu::openUsbSettings()
+{
+	auto theme = ThemeData::getMenuTheme();
+	std::shared_ptr<Font> font = theme->Text.font;
+	unsigned int color = theme->Text.color;
+
+	Window* window = mWindow;
+	auto s = new GuiSettings(mWindow, _("USB PORT").c_str());
+	s->addGroup(_("INFORMATION"));
+
+	std::string address = GoodluckOS::usbAddress();
+	s->addWithLabel(_("IP ADDRESS"), std::make_shared<TextComponent>(mWindow, address.empty() ? "--" : address, font, color));
+	s->addWithLabel(_("INTERNET STATUS"), std::make_shared<TextComponent>(mWindow, GoodluckOS::hasInternet() ? _("CONNECTED") : _("NOT CONNECTED"), font, color));
+
+	s->addGroup(_("SETTINGS"));
+
+	// Files: HOME on the computer. Network: the computer shares its internet.
+	const std::string current = GoodluckOS::usbMode();
+	auto mode = std::make_shared<OptionListComponent<std::string>>(mWindow, _("MODE"), false);
+	mode->add(_("FILES"), GoodluckOS::usbFilesMode(), current != "network");
+	mode->add(_("NETWORK"), "network", current == "network");
+	s->addWithLabel(_("MODE"), mode);
+
+	s->addSaveFunc([window, mode, current]
+	{
+		const std::string selected = mode->getSelected();
+		if (selected == current)
+			return;
+
+		window->pushGui(new GuiLoading<bool>(window, _("PLEASE WAIT"),
+			[selected](auto gui) { return GoodluckOS::setUsbMode(selected); },
+			[window](bool done) { if (!done) window->pushGui(new GuiMsgBox(window, _("THE USB PORT DID NOT SWITCH"), _("OK"))); }));
+	});
+
+	mWindow->pushGui(s);
+}
+#endif
+
 void GuiMenu::openNetworkSettings(bool selectWifiEnable)
 {
 	bool baseWifiEnabled = SystemConf::getInstance()->getBool("wifi.enabled");
@@ -5127,7 +5178,7 @@ void GuiMenu::openQuitMenu_static(Window *window, bool quickAccessMenu, bool ani
 			_("NO"), nullptr));
 	}, "iconFastShutdown");
 
-#ifdef WIN32
+#if defined(WIN32) || defined(GOODLUCKOS)
 	if (Settings::getInstance()->getBool("ShowExit"))
 	{
 		s->addEntry(_("QUIT EMULATIONSTATION"), false, [window] {

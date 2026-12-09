@@ -353,7 +353,7 @@ void Settings::setDefaults()
 
 	mBoolMap["ShowFilenames"] = false;
 
-#if defined(RK3128)
+#if defined(RK3128) || defined(GOODLUCKOS)
 	// no compositor, so the emulator needs the display ES would keep
 	mBoolMap["HideWindow"] = true;
 #else

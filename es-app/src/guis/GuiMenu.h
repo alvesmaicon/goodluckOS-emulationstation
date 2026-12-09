@@ -57,6 +57,9 @@ private:
         void openSystemSettings();
         void openGamesSettings();       
         void openNetworkSettings(bool selectWifiEnable = false);        
+#ifdef GOODLUCKOS
+        void openUsbSettings();
+#endif
 #if !WIN32
         void openWifiNetworks(int cursorIndex = 0);
         void openWifiNetwork(const std::string& slot, const std::function<void()>& onClose);

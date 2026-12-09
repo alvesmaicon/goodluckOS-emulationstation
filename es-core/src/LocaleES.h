@@ -2,7 +2,8 @@
 #define _LOCALE_H_
 
 
-#if !defined(WIN32)
+// goodluckOS uses the .po reader too: its official image generates no locale, which gettext needs
+#if !defined(WIN32) && !defined(GOODLUCKOS)
 
 #include <string>
 
@@ -41,7 +42,12 @@ private:
 #include <functional>
 #include "utils/StringUtil.h"
 
+#ifdef WIN32
 #define _U(x) Utils::String::convertFromWideString(L ## x)
+#else
+#define _U(x) x
+#include <libintl.h> // before the ngettext macro, which would rewrite its declaration
+#endif
 
 struct PluralRule
 {
@@ -71,8 +77,6 @@ private:
 
 	static PluralRule mPluralRule;
 };
-
-#define _U(x) Utils::String::convertFromWideString(L ## x)
 
 #define _(x) EsLocale::getText(x)
 #define ngettext(A, B, C) EsLocale::nGetText(A, B, C).c_str()

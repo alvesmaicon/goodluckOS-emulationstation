@@ -328,6 +328,11 @@ if(BATOCERA)
 	)
 endif()
 
+if(GOODLUCKOS)
+	LIST(APPEND ES_HEADERS ${CMAKE_CURRENT_SOURCE_DIR}/src/GoodluckOS.h)
+	LIST(APPEND ES_SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/src/GoodluckOS.cpp)
+endif()
+
 add_executable(emulationstation ${ES_SOURCES} ${ES_HEADERS})
 target_link_libraries(emulationstation ${COMMON_LIBRARIES} es-core)
 
