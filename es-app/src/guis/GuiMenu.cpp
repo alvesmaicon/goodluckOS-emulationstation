@@ -971,7 +971,9 @@ void GuiMenu::openDeveloperSettings()
 		}));
 	});
 
+#ifndef GOODLUCKOS // it downloads RetroAchievements' hash library
 	s->addEntry(_("FIND ALL GAMES WITH NETPLAY/ACHIEVEMENTS"), false, [this] { ThreadedHasher::start(mWindow, ThreadedHasher::HASH_ALL, true); });
+#endif
 
 	s->addEntry(_("CLEAR CACHES"), true, [this, s]
 		{
@@ -1107,6 +1109,7 @@ void GuiMenu::openDeveloperSettings()
 		}
 	});
 
+#ifndef GOODLUCKOS // it trades game options for save states, which goodluckOS's ES has not
 	auto invertLongPress = std::make_shared<SwitchComponent>(mWindow);
 	invertLongPress->setState(Settings::getInstance()->getBool("GameOptionsAtNorth"));
 	s->addWithDescription(_("ACCESS GAME OPTIONS WITH NORTH BUTTON"), _("Switches to short-press North for Savestates & long-press South button for Game Options"), invertLongPress);
@@ -1115,6 +1118,7 @@ void GuiMenu::openDeveloperSettings()
 		if (Settings::getInstance()->setBool("GameOptionsAtNorth", invertLongPress->getState()))
 			s->setVariable("reloadAll", true);
 	});
+#endif
 
 	auto firstJoystickOnly = std::make_shared<SwitchComponent>(mWindow);
 	firstJoystickOnly->setState(Settings::getInstance()->getBool("FirstJoystickOnly"));
@@ -1546,8 +1550,8 @@ void GuiMenu::openSystemSettings()
 		}
 	});
 
-	// Keyboard layout & variant
-#if !WIN32
+	// Keyboard layout & variant (goodluckOS has no batocera-keyboard to set them with)
+#if !WIN32 && !defined(GOODLUCKOS)
 
 	std::string curLayout = SystemConf::getInstance()->get("system.kblayout");
 	if (curLayout.empty()) curLayout = "us";
@@ -1731,10 +1735,12 @@ void GuiMenu::openSystemSettings()
 #endif
 
 	// ROMM : shows the RomM menu, and RomM games once this device is paired and synchronized
+#ifndef GOODLUCKOS // its save sync works in Batocera's /userdata/saves
 	s->addSwitch(_("ENABLE ROMM INTEGRATION"), Romm::CONF_ENABLED, false, [window]
 	{
 		window->postToUiThread([window] { GuiRommSettings::onIntegrationToggled(window); });
 	});
+#endif
 
 #ifdef BATOCERA
 	s->addGroup(_("HARDWARE"));

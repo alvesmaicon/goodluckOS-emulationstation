@@ -119,6 +119,9 @@ std::string ApiSystem::getFreeSpaceUserInfo()
 
 std::string ApiSystem::getFreeSpaceSystemInfo()
 {
+#ifdef GOODLUCKOS
+	return getFreeSpaceInfo("/"); // the rootfs partition: no /boot of its own
+#endif
 	return getFreeSpaceInfo("/boot");
 }
 

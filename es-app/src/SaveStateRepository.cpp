@@ -189,6 +189,10 @@ std::vector<SaveState*> SaveStateRepository::getSaveStates(FileData* game, std::
 
 bool SaveStateRepository::isEnabled(FileData* game)
 {
+#ifdef GOODLUCKOS
+	// Batocera's states live in /userdata/saves and load through its launcher's -state_slot, which RetroArch lacks
+	return false;
+#endif
 	auto system = game->getSourceFileData()->getSystem();
 
 	if (system->hasPlatformId(PlatformIds::IMAGEVIEWER))
