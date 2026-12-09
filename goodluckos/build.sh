@@ -130,7 +130,7 @@ themes() {
 }
 
 app() {
-    [ -x "$P/emulationstation" ] || console
+    console
     themes
     local z=$OUT/zip name repo sha
     rm -rf "$z" "$OUT"/EmulationStation-*.zip
@@ -159,7 +159,7 @@ needed() { arm-linux-gnueabihf-readelf -d "$1" | sed -n 's/.*NEEDED.*\[\(.*\)\]/
 # What the binary needs, directly and through other libraries, that the rootfs lacks
 closure() {
     local have=$G/test/rootfs-libs.txt L=/usr/lib/arm-linux-gnueabihf todo next seen=" " missing="" l f
-    [ -x "$P/emulationstation" ] || console
+    console
     todo=$(needed "$P/emulationstation")
     while [ -n "$todo" ]; do
         next=""
