@@ -34,7 +34,7 @@
 AudioManager* AudioManager::sInstance = NULL;
 std::vector<std::shared_ptr<Sound>> AudioManager::sSoundVector;
 
-AudioManager::AudioManager() : mInitialized(false), mCurrentMusic(nullptr), mMusicVolume(MIX_MAX_VOLUME), mVideoPlaying(false), mStreaming(false), mKeepStreaming(false), mStreamWaitStart(0), mStreamFallback(false), mStreamService(nullptr)
+AudioManager::AudioManager() : mInitialized(false), mDeviceOpen(false), mCurrentMusic(nullptr), mMusicVolume(MIX_MAX_VOLUME), mVideoPlaying(false), mStreaming(false), mKeepStreaming(false), mStreamWaitStart(0), mStreamFallback(false), mStreamService(nullptr)
 {
 	init();
 }
@@ -71,6 +71,20 @@ void AudioManager::init()
 	mPlayingSystemThemeSong = "none";
 	std::deque<std::string> mLastPlayed;
 
+#ifdef GOODLUCKOS
+	// An open device plays silence and keeps the headphone amplifier on: without navigation sounds, the first song opens it
+	mInitialized = true;
+	if (!Settings::getInstance()->getBool("EnableSounds"))
+		return;
+#endif
+	openDevice();
+}
+
+void AudioManager::openDevice()
+{
+	if (mDeviceOpen)
+		return;
+
 #ifdef __linux__
 	SDL_SetHint(SDL_HINT_AUDIODRIVER, "pipewire,alsa");
 #endif
@@ -101,6 +115,7 @@ void AudioManager::init()
 	{
 		LOG(LogInfo) << "SDL AUDIO Initialized";
 		mInitialized = true;
+		mDeviceOpen = true;
 
 		// Reload known sounds
 		for (unsigned int i = 0; i < sSoundVector.size(); i++)
@@ -120,6 +135,7 @@ void AudioManager::deinit()
 	LOG(LogDebug) << "AudioManager::deinit";
 
 	mInitialized = false;
+	mDeviceOpen = false;
 
 	//stop all playback
 	stop();
@@ -431,6 +447,8 @@ void AudioManager::playMusic(const std::string& path)
 
 	if (!Settings::BackgroundMusic())
 		return;
+
+	openDevice();
 
 	// load a new music
 	std::unique_lock<std::recursive_mutex> lock(mSongLock);

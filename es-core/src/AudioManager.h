@@ -38,6 +38,8 @@ private:
 	std::deque<std::string> mLastPlayed;            // Stores recently played songs
 
 	bool		mInitialized;
+	bool		mDeviceOpen;
+	void		openDevice();
 	std::string	mPlayingSystemThemeSong;
 
 public:

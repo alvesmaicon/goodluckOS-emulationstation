@@ -69,6 +69,23 @@ static std::string gControlCenterXml;
 static std::string gControlCenterScreen;
 #endif
 
+static int waitEvent(SDL_Event* event, int timeout)
+{
+#ifdef GOODLUCKOS
+	// SDL waits on KMSDRM by polling every millisecond: every 15 ms wakes the CPU a fifteenth as often
+	Uint32 end = SDL_GetTicks() + timeout;
+	while (!SDL_PollEvent(event))
+	{
+		if (timeout >= 0 && SDL_TICKS_PASSED(SDL_GetTicks(), end))
+			return 0;
+		SDL_Delay(15);
+	}
+	return 1;
+#else
+	return SDL_WaitEventTimeout(event, timeout);
+#endif
+}
+
 bool parseArgs(int argc, char* argv[])
 {
 	Paths::setExePath(argv[0]);
@@ -752,9 +769,9 @@ int main(int argc, char* argv[])
 		int eventResult;
 
 		if (screenSaverWait)
-			eventResult = SDL_WaitEventTimeout(&event, screenSaverTimeout);
+			eventResult = waitEvent(&event, screenSaverTimeout);
 		else if (ps_standby)
-			eventResult = SDL_WaitEventTimeout(&event, PowerSaver::getTimeout());
+			eventResult = waitEvent(&event, PowerSaver::getTimeout());
 		else
 			eventResult = SDL_PollEvent(&event);
 
