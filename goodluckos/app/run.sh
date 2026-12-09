@@ -6,7 +6,7 @@ mkdir -p "$E"
 awk -f gen-systems.awk /usr/share/puppy/apps.puppy /home/player/apps.puppy 2>/dev/null > "$E/es_systems.cfg"
 [ -f "$E/es_input.cfg" ] || cp es_input.cfg "$E/"
 
-# The first start: the launcher's language, nes-box at 4:3, the console's volume control
+# The first start: the launcher's language, nes-box at 4:3, the console's volume control, systems that fade
 if [ ! -f "$E/es_settings.cfg" ]; then
     lang=$(sed -n 's/^language=//p' /home/player/.config/puppy/settings 2>/dev/null | tr - _)
     mixer=Headphone
@@ -23,6 +23,7 @@ if [ ! -f "$E/es_settings.cfg" ]; then
   <string name="AudioDevice" value="$mixer" />
   <bool name="ShowNetworkIndicator" value="false" />
   <bool name="DrawClock" value="false" />
+  <string name="TransitionStyle" value="fade" />
 </config>
 EOF
 fi
