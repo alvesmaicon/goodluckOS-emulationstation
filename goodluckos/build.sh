@@ -246,7 +246,19 @@ term() {
     fake_console
     mkdir -p /home/player/roms/test
     : > /home/player/roms/test/Game.bin
-    printf '[ARCHIVE]\nNAME=Test\nCOMMAND=sleep 30; true %%s\nENTRY_DIRECTORIES=/home/player/roms/test\nENTRY_EXTENSIONS=bin\n' \
+    # a game that takes 2 s to close, as RetroArch saving; game-end tells whether ES came back before it closed
+    cat > /home/player/roms/test/game.sh <<'EOF'
+touch /tmp/game-alive
+trap 'sleep 2; rm -f /tmp/game-alive; exit 0' TERM
+sleep 30 & wait
+rm -f /tmp/game-alive
+EOF
+    mkdir -p $A/data/.emulationstation/scripts/game-end
+    printf '#!/bin/sh\n[ -e /tmp/game-alive ] && echo early > /tmp/es-back || echo after > /tmp/es-back\n' \
+        > $A/data/.emulationstation/scripts/game-end/check.sh
+    chmod +x $A/data/.emulationstation/scripts/game-end/check.sh
+    rm -f /tmp/game-alive /tmp/es-back
+    printf '[ARCHIVE]\nNAME=Test\nCOMMAND=sh /home/player/roms/test/game.sh %%s\nENTRY_DIRECTORIES=/home/player/roms/test\nENTRY_EXTENSIONS=bin\n' \
         >> /home/player/apps.puppy
     cat > $A/data/.emulationstation/es_settings.cfg <<EOF
 <?xml version="1.0"?>
@@ -265,11 +277,12 @@ EOF
     es=$(ps -o pid= -C emulationstation | head -1 | tr -d ' ')
     DISPLAY=:99 xdotool key Escape
     sleep 3
-    check 'ps -C sleep >/dev/null' "the game starts"
+    check '[ -e /tmp/game-alive ]' "the game starts"
     kill -TERM -- "-$es"
-    sleep 3
-    check '! ps -C sleep >/dev/null' "START + SELECT closes the game"
+    sleep 4
+    check '[ ! -e /tmp/game-alive ]' "START + SELECT closes the game"
     check 'ps -p "$es" >/dev/null' "and ES stays"
+    check '[ "$(cat /tmp/es-back 2>/dev/null)" = after ]' "and comes back only after the game closed"
     kill -TERM -- "-$es"
     sleep 4
     check '! ps -p "$es" >/dev/null' "START + SELECT in the menu closes ES"
