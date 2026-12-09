@@ -52,6 +52,9 @@
 #include <thread>
 #include "ZaparooSupport.h"
 #include "utils/ThreadPool.h"
+#ifdef GOODLUCKOS
+#include "GoodluckOS.h"
+#endif
 
 #ifdef WIN32
 #include <Windows.h>
@@ -78,7 +81,8 @@ static int waitEvent(SDL_Event* event, int timeout)
 	{
 		if (timeout >= 0 && SDL_TICKS_PASSED(SDL_GetTicks(), end))
 			return 0;
-		SDL_Delay(15);
+		if (GoodluckOS::waitOverlay(15)) // a frame now, for the overlay's new panel
+			return 0;
 	}
 	return 1;
 #else
@@ -762,6 +766,10 @@ int main(int argc, char* argv[])
 		bool screenSaverWait = screenSaverTimeout > 0;
 
 		bool stillMoving = PowerSaver::takeStayAwake();
+#ifdef GOODLUCKOS
+		if (GoodluckOS::overlayShowing())
+			stillMoving = true;
+#endif
 		int wakeIn = PowerSaver::takeWakeIn();
 
 		bool ps_standby =

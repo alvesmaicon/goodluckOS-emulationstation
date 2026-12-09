@@ -22,6 +22,12 @@ namespace GoodluckOS
 	bool hasInternet();
 	// Takes a few seconds: the gadget restarts
 	bool setUsbMode(const std::string& mode);
+
+	// goodluckOS's overlay (its libEGL) draws its volume panel and status bar when ES shows a frame:
+	// true while the panel may be up, after one of its files in /dev/shm changed
+	bool overlayShowing();
+	// Sleeps up to ms, less if the overlay's files change; true if they did
+	bool waitOverlay(int ms);
 }
 
 #endif

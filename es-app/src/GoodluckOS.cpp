@@ -3,13 +3,18 @@
 #include "LocaleES.h"
 #include "VolumeControl.h"
 
+#include <SDL_timer.h>
+
 #include <fstream>
 #include <sstream>
 #include <cstdlib>
+#include <cstring>
 #include <arpa/inet.h>
 #include <glob.h>
 #include <ifaddrs.h>
 #include <netinet/in.h>
+#include <poll.h>
+#include <sys/inotify.h>
 #include <unistd.h>
 
 namespace
@@ -167,5 +172,66 @@ namespace GoodluckOS
 
 		std::string command = std::string("doas -n ") + USB_MODE + " " + mode + " >/dev/null 2>&1";
 		return system(command.c_str()) == 0;
+	}
+
+	// osd-notify.sh and hud-status.sh replace /dev/shm/hud-osd and hud-status; the panel stays 1.5 s (OSD_MS in
+	// egl-overlay's hud.c), and a frame after it takes it off the screen
+	static int overlayFd = -2;
+	static Uint32 overlayUntil = 0;
+
+	static bool readOverlay()
+	{
+		if (overlayFd == -2)
+		{
+			overlayFd = inotify_init1(IN_NONBLOCK | IN_CLOEXEC);
+			if (overlayFd >= 0 && inotify_add_watch(overlayFd, "/dev/shm", IN_MOVED_TO | IN_CLOSE_WRITE) < 0)
+			{
+				close(overlayFd);
+				overlayFd = -1;
+			}
+		}
+
+		if (overlayFd < 0)
+			return false;
+
+		alignas(struct inotify_event) char buf[1024];
+		bool changed = false;
+		for (ssize_t n; (n = read(overlayFd, buf, sizeof(buf))) > 0; )
+		{
+			for (char* p = buf; p < buf + n; )
+			{
+				auto event = (struct inotify_event*)p;
+				if (event->len > 0 && strncmp(event->name, "hud-", 4) == 0)
+					changed = true;
+
+				p += sizeof(struct inotify_event) + event->len;
+			}
+		}
+
+		if (changed)
+			overlayUntil = SDL_GetTicks() + 1700;
+
+		return changed;
+	}
+
+	bool overlayShowing()
+	{
+		readOverlay();
+		return !SDL_TICKS_PASSED(SDL_GetTicks(), overlayUntil);
+	}
+
+	bool waitOverlay(int ms)
+	{
+		if (readOverlay())
+			return true;
+
+		if (overlayFd < 0)
+		{
+			SDL_Delay(ms);
+			return false;
+		}
+
+		struct pollfd fd = { overlayFd, POLLIN, 0 };
+		return poll(&fd, 1, ms) > 0 && readOverlay();
 	}
 }
