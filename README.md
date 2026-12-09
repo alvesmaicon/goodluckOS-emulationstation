@@ -1,3 +1,5 @@
+> This branch makes Batocera's EmulationStation an app for [goodluckOS](https://github.com/CodeZombie/goodluckOS): see [goodluckos/README.md](goodluckos/README.md).
+
 EmulationStation
 ================
 
