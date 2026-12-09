@@ -2254,6 +2254,12 @@ bool ApiSystem::executeScript(const std::string command)
 
 bool ApiSystem::isScriptingSupported(ScriptId script)
 {
+#ifdef GOODLUCKOS
+	// Batocera's emulator options: goodluckOS's launch commands don't read them
+	if (script == GAMESETTINGS || script == DECORATIONS || script == SHADERS || script == VIDEOFILTERS)
+		return false;
+#endif
+
 	std::vector<std::string> executables;
 
 	switch (script)
