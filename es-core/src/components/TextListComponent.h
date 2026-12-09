@@ -544,8 +544,6 @@ void TextListComponent<T>::update(int deltaTime)
 
 		if (textLength > limit)
 		{
-			PowerSaver::stayAwake();
-
 			// loop
 			// pixels per second ( based on nes-mini font at 1920x1080 to produce a speed of 200 )
 			const float speed = mFont->sizeText("ABCDEFGHIJKLMNOPQRSTUVWXYZ").x() * 0.247f;
@@ -557,13 +555,22 @@ void TextListComponent<T>::update(int deltaTime)
 			const int   maxTime = (int)(delay + scrollTime + returnTime);
 
 			mMarqueeTime += deltaTime;
+#ifdef GOODLUCKOS
+			// One pass, then the name rests at its start and ES may sleep
+			if (mMarqueeTime > maxTime)
+				mMarqueeTime = maxTime + 1;
+#else
 			while (mMarqueeTime > maxTime)
 				mMarqueeTime -= maxTime;
+#endif
+			if (mMarqueeTime <= maxTime)
+			{
+				PowerSaver::stayAwake();
+				mMarqueeOffset = (int)(Math::Scroll::loop(delay, scrollTime + returnTime, (float)mMarqueeTime, scrollLength + returnLength));
 
-			mMarqueeOffset = (int)(Math::Scroll::loop(delay, scrollTime + returnTime, (float)mMarqueeTime, scrollLength + returnLength));
-
-			if (mMarqueeOffset > (scrollLength - (limit - returnLength)))
-				mMarqueeOffset2 = (int)(mMarqueeOffset - (scrollLength + returnLength));
+				if (mMarqueeOffset > (scrollLength - (limit - returnLength)))
+					mMarqueeOffset2 = (int)(mMarqueeOffset - (scrollLength + returnLength));
+			}
 		}
 	}
 

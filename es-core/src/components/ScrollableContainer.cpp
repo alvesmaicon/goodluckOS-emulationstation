@@ -2,7 +2,6 @@
 
 #include "math/Vector2i.h"
 #include "renderers/Renderer.h"
-#include "PowerSaver.h"
 
 #define AUTO_SCROLL_RESET_DELAY 6000 // ms to reset to top after we reach the bottom
 #define AUTO_SCROLL_DELAY 6000 // ms to wait before we start to scroll
@@ -96,9 +95,6 @@ void ScrollableContainer::update(int deltaTime)
 		mScrollPos[1] = contentSize.y() - getSize().y();
 		mAtEnd = true;
 	}
-
-	if (mAutoScrollSpeed != 0 && (contentSize.x() > getSize().x() || contentSize.y() > getSize().y()))
-		PowerSaver::stayAwake();
 
 	if(mAtEnd)
 	{

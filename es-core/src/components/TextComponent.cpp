@@ -456,8 +456,6 @@ void TextComponent::update(int deltaTime)
 		
 		if (textLength > limit)
 		{
-			PowerSaver::stayAwake();
-
 			// loop
 			// pixels per second ( based on nes-mini font at 1920x1080 to produce a speed of 200 )
 			const float speed = mFont->sizeText("ABCDEFGHIJKLMNOPQRSTUVWXYZ").x() * 0.247f;
@@ -469,16 +467,25 @@ void TextComponent::update(int deltaTime)
 			const int   maxTime = (int)(delay + scrollTime + returnTime);
 
 			mMarqueeTime += deltaTime;
+#ifdef GOODLUCKOS
+			// One pass, then the text rests at its start and ES may sleep
+			if (mMarqueeTime > maxTime)
+				mMarqueeTime = maxTime + 1;
+#else
 			while (mMarqueeTime > maxTime)
 				mMarqueeTime -= maxTime;
-
-			mMarqueeOffset = (int)(Math::Scroll::loop(delay, scrollTime + returnTime, (float)mMarqueeTime, scrollLength + returnLength));
-
-			if (mMarqueeOffset > (scrollLength - (limit - returnLength)))
+#endif
+			if (mMarqueeTime <= maxTime)
 			{
-				mMarqueeOffset2 = (int)(mMarqueeOffset - (scrollLength + returnLength));
-				if (mMarqueeOffset2 == 0)
-					mMarqueeOffset = 0;
+				PowerSaver::stayAwake();
+				mMarqueeOffset = (int)(Math::Scroll::loop(delay, scrollTime + returnTime, (float)mMarqueeTime, scrollLength + returnLength));
+
+				if (mMarqueeOffset > (scrollLength - (limit - returnLength)))
+				{
+					mMarqueeOffset2 = (int)(mMarqueeOffset - (scrollLength + returnLength));
+					if (mMarqueeOffset2 == 0)
+						mMarqueeOffset = 0;
+				}
 			}
 		}
 	}
@@ -496,6 +503,11 @@ void TextComponent::update(int deltaTime)
 
 		if (textLength > limit)
 		{
+#ifdef GOODLUCKOS
+			// One pass, then the text rests at its top and ES may sleep (a second offset below 0 marks it)
+			if (mMarqueeOffset2 < 0)
+				return;
+#endif
 			PowerSaver::stayAwake();
 			mMarqueeTime += deltaTime;
 
@@ -514,7 +526,11 @@ void TextComponent::update(int deltaTime)
 				if (mMarqueeOffset2 >= AUTO_SCROLL_RESET_DELAY)
 				{
 					mMarqueeOffset = 0;
+#ifdef GOODLUCKOS
+					mMarqueeOffset2 = -1;
+#else
 					mMarqueeOffset2 = 0;
+#endif
 					mMarqueeTime = -mAutoScrollDelay + mAutoScrollSpeed;
 				}
 			}
