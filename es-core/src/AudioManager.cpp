@@ -459,7 +459,13 @@ void AudioManager::playMusic(const std::string& path)
 		return;
 	}
 
-	if (Mix_FadeInMusic(mCurrentMusic, 1, 1000) == -1)
+#ifdef GOODLUCKOS
+	// a system's music starts as the carousel reaches it: 50 ms only keeps the start from clicking
+	const int fadeIn = 50;
+#else
+	const int fadeIn = 1000;
+#endif
+	if (Mix_FadeInMusic(mCurrentMusic, 1, fadeIn) == -1)
 	{
 		stopMusic();
 		return;
