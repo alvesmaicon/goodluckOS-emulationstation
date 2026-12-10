@@ -34,6 +34,11 @@ Paths::Paths()
 	mLogPath = mUserEmulationStationPath;
 	mThemesPath = mUserEmulationStationPath + "/themes";
 	mMusicPath = mUserEmulationStationPath + "/music";
+#ifdef GOODLUCKOS
+	// the app's own music, which an update replaces (it keeps data/); the player's own comes first
+	mMusicPath = mEmulationStationPath + "/music";
+	mUserMusicPath = mUserEmulationStationPath + "/music";
+#endif
 	mKeyboardMappingsPath = mUserEmulationStationPath + "/padtokey";
 	mUserManualPath = mUserEmulationStationPath + "/notice.pdf";
 

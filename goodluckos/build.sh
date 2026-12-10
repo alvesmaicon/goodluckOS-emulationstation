@@ -4,7 +4,7 @@
 # it into goodluckOS.
 #   goodluckos/build.sh                      the app for the console, in goodluckos/out/EmulationStation
 #   goodluckos/build.sh app                  the App Installer's zips (APP_VERSION: default git describe): the full one
-#                                            with the themes and the menu music in data/, and the update without data/
+#                                            with the themes in data/, and the update without data/
 #   goodluckos/build.sh native               the ES for this machine, in goodluckos/out/native
 #   goodluckos/build.sh shot <name> "<keys>" the native ES in Xvfb on a made-up console (test/console), a screenshot at
 #                                            each "|" in out/shots (keys: xdotool names, "_" waits a second; SHOT_THEME
@@ -113,6 +113,17 @@ console() {
     cp /repo/ubuntu_licence.txt "$P/licenses/ubuntu-font.txt"
     cp "$W/curl-src/COPYING" "$P/licenses/curl.txt"
     cp /usr/share/doc/libmbedtls-dev/copyright "$P/licenses/mbedtls.txt"
+    music
+    mkdir -p "$P/music"
+    cp "$W/music/"*.ogg "$P/music/"
+    cat > "$P/licenses/music.txt" <<EOF
+The menu music in music/: tracks 2, 4, 11, 12, 18, 19, 32 and 42 of Komiku's album "Hélice Awesome Dance
+Adventure !!" (2019), dedicated to the public domain under CC0 1.0 Universal:
+https://creativecommons.org/publicdomain/zero/1.0/
+
+The album: https://freemusicarchive.org/music/Komiku/Helice_Awesome_Dance_Adventure_/
+These files: https://archive.org/details/Komiku-HeliceAwesomeDanceAdventure
+EOF
     echo "emulationstation: $(stat -c %s "$P/emulationstation") bytes, needs $(needed "$P/emulationstation" | tr '\n' ' ')glibc $(
         arm-linux-gnueabihf-objdump -T "$P/emulationstation" | grep -oE 'GLIBC_[0-9.]+' | sort -Vu | tail -1)"
     echo "out/EmulationStation: $(du -sh "$P" | cut -f1)"
@@ -155,7 +166,6 @@ music() {
 app() {
     console
     themes
-    music
     local z=$OUT/zip name repo sha
     rm -rf "$z" "$OUT"/EmulationStation-*.zip
     mkdir -p "$z"
@@ -165,16 +175,6 @@ app() {
     while read -r name repo sha; do
         rsync -a --exclude=.commit "$W/themes/$name/" "$z/EmulationStation/data/.emulationstation/themes/$name/"
     done <<< "$THEMES"
-    mkdir -p "$z/EmulationStation/data/.emulationstation/music"
-    cp "$W/music/"*.ogg "$z/EmulationStation/data/.emulationstation/music/"
-    cat > "$z/EmulationStation/licenses/music.txt" <<EOF
-The menu music in data/.emulationstation/music: tracks 2, 4, 11, 12, 18, 19, 32 and 42 of Komiku's album
-"Hélice Awesome Dance Adventure !!" (2019), dedicated to the public domain under CC0 1.0 Universal:
-https://creativecommons.org/publicdomain/zero/1.0/
-
-The album: https://freemusicarchive.org/music/Komiku/Helice_Awesome_Dance_Adventure_/
-These files: https://archive.org/details/Komiku-HeliceAwesomeDanceAdventure
-EOF
     (cd "$z" && zip -qr "../EmulationStation-$APP_VERSION.zip" EmulationStation)
     rm -rf "$z"
     ls -la "$OUT"/EmulationStation-*.zip | awk '{print $5, $NF}'
