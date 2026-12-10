@@ -1328,8 +1328,9 @@ const MaxSizeInfo ImageComponent::getMaxSizeInfo()
 			size *= maxScale;
 
 			// Make sure it's not bigger that screen res
-			if (size.x() > Renderer::getScreenWidth() || size.y() > Renderer::getScreenHeight())
-				size = ImageIO::adjustPictureSizeF(size, Vector2f(Renderer::getScreenWidth(), Renderer::getScreenHeight()), mTargetIsMin);
+			const Vector2i cap = ImageIO::maxLoadSize();
+			if (size.x() > cap.x() || size.y() > cap.y())
+				size = ImageIO::adjustPictureSizeF(size, Vector2f(cap.x(), cap.y()), mTargetIsMin);
 
 			if (size.x() > 32 && size.y() > 32)
 				return MaxSizeInfo(size, mTargetIsMin);
@@ -1341,8 +1342,9 @@ const MaxSizeInfo ImageComponent::getMaxSizeInfo()
 		targetSize *= maxScale;
 
 		// Make sure it's not bigger that screen res
-		if (targetSize.x() > Renderer::getScreenWidth() || targetSize.y() > Renderer::getScreenHeight())
-			targetSize = ImageIO::adjustPictureSizeF(targetSize, Vector2f(Renderer::getScreenWidth(), Renderer::getScreenHeight()), mTargetIsMin);
+		const Vector2i cap = ImageIO::maxLoadSize();
+		if (targetSize.x() > cap.x() || targetSize.y() > cap.y())
+			targetSize = ImageIO::adjustPictureSizeF(targetSize, Vector2f(cap.x(), cap.y()), mTargetIsMin);
 
 		if (targetSize.x() > 32 && targetSize.y() > 32)
 			return MaxSizeInfo(targetSize, mTargetIsMin);

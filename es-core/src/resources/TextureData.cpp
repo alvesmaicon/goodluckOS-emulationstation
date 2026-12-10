@@ -229,6 +229,9 @@ bool TextureData::initImageFromMemory(const unsigned char* fileData, size_t leng
 	MaxSizeInfo maxSize(Renderer::getScreenWidth(), Renderer::getScreenHeight(), false);
 	if (OPTIMIZEVRAM && !mMaxSize.empty() && mMaxSize.x() < maxSize.x() && mMaxSize.y() < maxSize.y())
 		maxSize = mMaxSize;
+	// drawn larger than the screen (ImageIO::maxLoadSize): loaded at that size
+	else if (!mMaxSize.empty() && (mMaxSize.x() > maxSize.x() || mMaxSize.y() > maxSize.y()))
+		maxSize = mMaxSize;
 		
 	auto oldSize = mSize;
 

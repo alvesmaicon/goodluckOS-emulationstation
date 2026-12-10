@@ -156,7 +156,7 @@ namespace
 
 		const Vector2i target = getRasterOutputSize(
 			Vector2i(sourceWidth, sourceHeight), maxSize,
-			Vector2i(Renderer::getScreenWidth(), Renderer::getScreenHeight()));
+			ImageIO::maxLoadSize());
 
 		if (target.x() <= 0 || target.y() <= 0 || target.x() > maxStride / 4)
 			return nullptr;
@@ -356,7 +356,7 @@ unsigned char* ImageIO::loadFromMemoryRGBA32(const unsigned char * data, const s
 					if (baseSize != nullptr)
 						*baseSize = Vector2i(width, height);
 
-					const Vector2i sz = getRasterOutputSize(Vector2i(width, height), maxSize, Vector2i(Renderer::getScreenWidth(), Renderer::getScreenHeight()));
+					const Vector2i sz = getRasterOutputSize(Vector2i(width, height), maxSize, ImageIO::maxLoadSize());
 						
 					if (sz.x() != width || sz.y() != height)
 					{
@@ -496,6 +496,17 @@ void ImageIO::flipPixelsVert(unsigned char* imagePx, const size_t& width, const 
 			arr[x + (height * width) - ((y + 1) * width)] = temp;
 		}
 	}
+}
+
+// The largest an image is loaded at: the screen, or on goodluckOS twice the screen, since themes made for 16:9 draw
+// some images wider than a 4:3 screen (nes-box's 4:3 backgrounds are 1.25 screens wide)
+Vector2i ImageIO::maxLoadSize()
+{
+#ifdef GOODLUCKOS
+	return Vector2i(Renderer::getScreenWidth() * 2, Renderer::getScreenHeight() * 2);
+#else
+	return Vector2i(Renderer::getScreenWidth(), Renderer::getScreenHeight());
+#endif
 }
 
 Vector2f ImageIO::adjustPictureSizeF(Vector2f imageSize, Vector2f maxSize, bool externSize)
