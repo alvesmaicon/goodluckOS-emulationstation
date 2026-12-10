@@ -4,7 +4,7 @@
 # it into goodluckOS.
 #   goodluckos/build.sh                      the app for the console, in goodluckos/out/EmulationStation
 #   goodluckos/build.sh app                  the App Installer's zips (APP_VERSION: default git describe): the full one
-#                                            with the themes in data/, and the update without data/
+#                                            with the themes and the menu music in data/, and the update without data/
 #   goodluckos/build.sh native               the ES for this machine, in goodluckos/out/native
 #   goodluckos/build.sh shot <name> "<keys>" the native ES in Xvfb on a made-up console (test/console), a screenshot at
 #                                            each "|" in out/shots (keys: xdotool names, "_" waits a second; SHOT_THEME
@@ -39,6 +39,17 @@ CURL_SHA=aa1b66a70eace83dc624508745646c08ae561de512ab403adffb93ac87fc72e6
 # name, GitHub repository, commit
 THEMES="es-theme-nes-box Jetup13/es-theme-nes-box 6715fa2d8330edf3cbad6af0e7d57f9dec889fe3
 epic-cody CodyV59/es-theme-epic-cody-RG351V b810e33851f2df0f86e9e2570cddab3a40961f8f"
+# Menu music, CC0: tracks of Komiku's "Helice Awesome Dance Adventure !!", from the Internet Archive; sha256, track
+MUSIC_URL="https://archive.org/download/Komiku-HeliceAwesomeDanceAdventure"
+MUSIC_ALBUM="Komiku - Helice Awesome Dance Adventure !! - "
+MUSIC="e482ef324c05598ff1d4c19e88927b8a7a002e4fa72d1d37e542bca4f466b340 02 Hélice's Theme
+5f4e2c3f378aff1e3d3b17bdcbcf3470826ba31da4c8038f06e9767a82f50929 04 Everything is groovy (How to move your body)
+593ef3d9458febda1ba6b5ae3666b87c487a4d5f717133fb78f00b793d712e22 11 The journey begins
+f02dbdd797ac3d1d1a3c2e8e0d711ab6808cb7c1b1a822af27c8200fd1b7965c 12 Road 1 Chill
+0501dd6f1779e201f3de0d2a500240ee19d423be1e5014772c0203311ec1c75e 18 Little town before Big city
+5ebfb352fdbfad4c3ac8181f0e8d1eacc59e5da68cabc36a253c8627f80bd56b 19 Road 3 Chill
+de5239791c781540ca93f11f8d1db8c43da7b30aa18ec123d7520c03e9bb7c28 32 Pop City
+66b2809850490d4acdddbcee232f7a7572e7784bc6c69e710542e9b5c7a5c3a8 42 Everything is love"
 OPTS=(-DCMAKE_BUILD_TYPE=Release -DGLES2=ON -DCEC=OFF -DENABLE_PULSE=OFF -DBATOCERA=OFF -DDISABLE_KODI=ON
       -DENABLE_FREEIMAGE=OFF -DENABLE_VLC=OFF -DGOODLUCKOS=ON -DCMAKE_POLICY_VERSION_MINIMUM=3.5)
 mkdir -p "$W/dl" "$OUT"
@@ -129,9 +140,22 @@ themes() {
     done <<< "$THEMES"
 }
 
+# Each track once into $W/music, as "Komiku - <title>.ogg" (EmulationStation shows artist and title from the name)
+music() {
+    local sha t f
+    mkdir -p "$W/music"
+    while read -r sha t; do
+        f="$W/music/Komiku - $(echo "${t#* }" | sed 's/é/e/g').ogg"
+        echo "$sha  $f" | sha256sum -c --quiet >/dev/null 2>&1 && continue
+        curl -fsSL -o "$f" "$MUSIC_URL/$(python3 -c 'import sys, urllib.parse; print(urllib.parse.quote(sys.argv[1]))' "$MUSIC_ALBUM$t.ogg")"
+        echo "$sha  $f" | sha256sum -c --quiet
+    done <<< "$MUSIC"
+}
+
 app() {
     console
     themes
+    music
     local z=$OUT/zip name repo sha
     rm -rf "$z" "$OUT"/EmulationStation-*.zip
     mkdir -p "$z"
@@ -141,6 +165,16 @@ app() {
     while read -r name repo sha; do
         rsync -a --exclude=.commit "$W/themes/$name/" "$z/EmulationStation/data/.emulationstation/themes/$name/"
     done <<< "$THEMES"
+    mkdir -p "$z/EmulationStation/data/.emulationstation/music"
+    cp "$W/music/"*.ogg "$z/EmulationStation/data/.emulationstation/music/"
+    cat > "$z/EmulationStation/licenses/music.txt" <<EOF
+The menu music in data/.emulationstation/music: tracks 2, 4, 11, 12, 18, 19, 32 and 42 of Komiku's album
+"Hélice Awesome Dance Adventure !!" (2019), dedicated to the public domain under CC0 1.0 Universal:
+https://creativecommons.org/publicdomain/zero/1.0/
+
+The album: https://freemusicarchive.org/music/Komiku/Helice_Awesome_Dance_Adventure_/
+These files: https://archive.org/details/Komiku-HeliceAwesomeDanceAdventure
+EOF
     (cd "$z" && zip -qr "../EmulationStation-$APP_VERSION.zip" EmulationStation)
     rm -rf "$z"
     ls -la "$OUT"/EmulationStation-*.zip | awk '{print $5, $NF}'
