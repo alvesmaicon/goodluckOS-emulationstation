@@ -1620,7 +1620,10 @@ void ApiSystem::setBrightness(BrightnessDevice bd)
 	  return;
 
 	float percent = (bd.value / 100.0f * (float)max) + 0.5f;
-		
+	// with few levels (10 on the GA36) the lowest percents would round to 0, a black screen
+	if (percent < 1.0f)
+		percent = 1.0f;
+
 	std::string content = std::to_string((uint32_t) percent) + "\n";
 	Utils::FileSystem::writeAllText(bd.path, content);
 }
