@@ -36,7 +36,9 @@ ports() {
 systems() {
     set --
     for f in /usr/share/puppy/apps.puppy /home/player/apps.puppy; do [ -f "$f" ] && set -- "$@" "$f"; done
-    awk -v ports="$ports" -f gen-systems.awk "$@" /dev/null > "$E/es_systems.cfg"
+    t=$(sed -n 's/.*name="ThemeSet" value="\([^"]*\)".*/\1/p' "$E/es_settings.cfg" 2>/dev/null)
+    awk -v ports="$ports" -v folders="$(ls "$E/themes/${t:-es-theme-nes-box}" 2>/dev/null)" -f gen-systems.awk \
+        "$@" /dev/null > "$E/es_systems.cfg"
 }
 ports && ports=$D/ports || ports=
 systems

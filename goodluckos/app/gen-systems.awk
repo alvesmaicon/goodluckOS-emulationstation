@@ -1,6 +1,14 @@
 # apps.puppy's [ARCHIVE] sections as EmulationStation systems, one for each ROM folder that exists:
-#   awk [-v ports=DIR] -f gen-systems.awk /usr/share/puppy/apps.puppy /home/player/apps.puppy > es_systems.cfg
+#   awk [-v ports=DIR] [-v folders="<the theme's folders>"] -f gen-systems.awk /usr/share/puppy/apps.puppy \
+#       /home/player/apps.puppy > es_systems.cfg
 function xml(s) { gsub(/&/, "\\&amp;", s); gsub(/</, "\\&lt;", s); gsub(/>/, "\\&gt;", s); return s }
+# A ROM folder named otherwise than the themes' system: the first name the theme in use has
+function themed(t,   c, n, i) {
+    if (t in has || !(t in alias)) return t
+    n = split(alias[t], c, " ")
+    for (i = 1; i <= n; i++) if (c[i] in has) return c[i]
+    return c[1]
+}
 function flush(   n, i, dirs, d, name, theme, full, exts, e, m, j, cmd) {
     if (kind != "ARCHIVE" || v["COMMAND"] == "" || v["ENTRY_DIRECTORIES"] == "") return
     m = split(v["ENTRY_EXTENSIONS"], e, ";"); exts = ""
@@ -11,7 +19,7 @@ function flush(   n, i, dirs, d, name, theme, full, exts, e, m, j, cmd) {
         d = dirs[i]
         if (d == "" || system("[ -d '" d "' ]") != 0) continue
         theme = d; sub(/.*\//, "", theme)
-        name = theme; full = v["NAME"]
+        name = theme; full = v["NAME"]; theme = themed(theme)
         if (d ~ /^\/media\//) { name = name "-card2"; full = full " (2nd card)" }
         if (name in done) continue
         done[name] = 1
@@ -26,7 +34,12 @@ function flush(   n, i, dirs, d, name, theme, full, exts, e, m, j, cmd) {
         print "  </system>"
     }
 }
-BEGIN { print "<?xml version=\"1.0\"?>"; print "<systemList>" }
+BEGIN {
+    m = split(folders, f, "\n"); for (i = 1; i <= m; i++) has[f[i]] = 1
+    alias["sms"] = "mastersystem"; alias["gg"] = "gamegear"; alias["md"] = "megadrive"; alias["pce"] = "pcengine"
+    alias["ps1"] = "psx"; alias["fbneo"] = "fbneo fbn fba"; alias["videos"] = "vhs"
+    print "<?xml version=\"1.0\"?>"; print "<systemList>"
+}
 /^\[/ { flush(); kind = substr($0, 2, index($0, "]") - 2); split("", v); next }
 /^#/ { next }
 /=/ { k = toupper(substr($0, 1, index($0, "=") - 1)); v[k] = substr($0, index($0, "=") + 1) }
