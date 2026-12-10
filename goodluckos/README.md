@@ -4,7 +4,7 @@
 
 Tested on a GA36-MB (Allwinner A33), with goodluckOS v0.1.0 and with a newer build.
 
-It shows the systems of the launcher's tabs, with the same ROM folders and the same emulators: each start reads the launcher's catalog (`apps.puppy`) and makes one system for each ROM folder that exists, the second card's folders included. Names, descriptions and pictures come from the `gamelist.xml` in each ROM folder, the file that goodluckOS's [Scraper](https://github.com/alvesmaicon/goodluckOS-scraper) writes.
+It shows the systems of the launcher's tabs, with the same ROM folders and the same emulators: each start reads the launcher's catalog (`apps.puppy`) and makes one system for each ROM folder that exists, the second card's folders included. Names, descriptions and pictures come from the `gamelist.xml` in each ROM folder, the file that goodluckOS's [Scraper](https://github.com/alvesmaicon/goodluckOS-scraper) writes. The launcher's Games tab is the Ports system, with the same entries: the system's, those in HOME's `apps.puppy`, and the installed apps where the launcher lists them. Each keeps the launcher's name, and the rest comes from the Scraper's gamelist in `HOME/ports`.
 
 ## Installing
 
@@ -53,9 +53,9 @@ The first start takes the launcher's language and confirm button (System Setting
 
 The volume keys work as everywhere in goodluckOS, with its overlay's volume bar; EmulationStation's own volume popup and its right-stick volume are off (Sound Settings and Frontend Developer Options turn them on). On a goodluckOS without that overlay, such as v0.1.0, the first start turns the popup on. The main menu shows the battery, the volume, the brightness and the USB port's mode at the bottom. Where goodluckOS can switch the port, USB Port switches the cable between Files (HOME on the computer) and Network (the computer or a phone shares its internet with the console), as goodluckOS's System Settings does. With the internet on, Updates & Downloads -> Themes downloads more themes from Batocera's list. goodluckOS v0.1.0 has no USB network yet: there the menu has no USB Port, and the theme downloads have no internet to use. Quit closes EmulationStation, restarts or shuts down the console.
 
-EmulationStation stays in memory while a game runs, and uses no CPU: about 37 MB on the A33. Games opened from it run on Mesa's driver, even where goodluckOS's launcher would open them on ARM's Mali driver. With nothing moving on screen, it stops drawing and uses no CPU.
+EmulationStation stays in memory while a game runs, and uses no CPU: about 37 MB on the A33. Games and ports opened from it run on Mesa's driver, even where goodluckOS's launcher would open them on ARM's Mali driver. With nothing moving on screen, it stops drawing and uses no CPU.
 
-Its files stay in the app's folder, in `data/.emulationstation`: `es_settings.cfg` for the settings (delete it to start over from the launcher's), the themes, the collections and the log.
+Its files stay in the app's folder, in `data/.emulationstation`: `es_settings.cfg` for the settings (delete it to start over from the launcher's), the themes, the collections and the log. `data/ports` has a small script for each port and their gamelist, written again from the launcher's Games tab at each start: favorites and play counts stay, but other changes to a port's details there don't.
 
 ## How it differs from Batocera's
 
@@ -63,7 +63,7 @@ Batocera's EmulationStation belongs to a whole system: its emulator launcher, it
 
 ### Fitting goodluckOS
 
-goodluckOS starts EmulationStation as an app. Each start writes its list of systems from the launcher's catalog, so the systems, the ROM folders and the commands that open the games are the launcher's, and Batocera's emulator launcher is not needed. START + SELECT, which goodluckOS sends to the whole app, closes only the game, and EmulationStation waits until the game lets go of the screen and the sound before it draws again; in the menus it is a clean quit that saves the lists. During a game it hides its window, since the emulator needs the display. Restart and shut down go through goodluckOS's own commands, and Quit is back in the menu to go to the launcher. The translations come from the app's own files, since goodluckOS has no system locales, and a language change applies without a restart.
+goodluckOS starts EmulationStation as an app. Each start writes its list of systems from the launcher's catalog, with the Games tab as Ports, so the systems, the ROM folders and the commands that open the games are the launcher's, and Batocera's emulator launcher is not needed. START + SELECT, which goodluckOS sends to the whole app, closes only the game, and EmulationStation waits until the game lets go of the screen and the sound before it draws again; in the menus it is a clean quit that saves the lists. During a game it hides its window, since the emulator needs the display. Restart and shut down go through goodluckOS's own commands, and Quit is back in the menu to go to the launcher. The translations come from the app's own files, since goodluckOS has no system locales, and a language change applies without a restart.
 
 The first start takes the language and the confirm button from the launcher and writes a few settings for a 640x480 handheld: nes-box at 4:3, a fade between systems instead of a slide, the "enhanced" power saver, no clock and no network indicator (goodluckOS's status bar has both). The main menu ends with the battery, volume, brightness and USB mode, then goodluckOS's version. USB Port takes the place of Batocera's Network Settings: goodluckOS's consoles have no Wi-Fi, and since after v0.1.0 their USB cable is the network.
 
@@ -100,8 +100,8 @@ The changes to EmulationStation's code are in this branch, behind three CMake op
 
 | | |
 |---|---|
-| `goodluckos/app/` | what goes in the zip besides the binary: `run.sh` (systems and first settings, then EmulationStation), `gen-systems.awk` (the launcher's catalog as `es_systems.cfg`), `es_input.cfg` (the console's pad), `app.puppy`, the icon |
-| `goodluckos/test/console/` | the made-up console for `shot` and `term`: the launcher's catalog and settings, a few games, stand-ins for the system's commands |
+| `goodluckos/app/` | what goes in the zip besides the binary: `run.sh` (systems and first settings, then EmulationStation), `gen-systems.awk` (the launcher's catalog as `es_systems.cfg`), `gen-ports.awk` and `gen-ports-gamelist.awk` (the Games tab as the Ports system), `es_input.cfg` (the console's pad), `app.puppy`, the icon |
+| `goodluckos/test/console/` | the made-up console for `shot` and `term`: the launcher's catalog and settings, a few games, a scraped port, stand-ins for the system's commands |
 | `goodluckos/build.sh`, `Dockerfile`, `armhf.cmake` | the build |
 
 ## Licenses

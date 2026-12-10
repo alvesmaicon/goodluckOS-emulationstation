@@ -1,5 +1,5 @@
 # apps.puppy's [ARCHIVE] sections as EmulationStation systems, one for each ROM folder that exists:
-#   awk -f gen-systems.awk /usr/share/puppy/apps.puppy /home/player/apps.puppy > es_systems.cfg
+#   awk [-v ports=DIR] -f gen-systems.awk /usr/share/puppy/apps.puppy /home/player/apps.puppy > es_systems.cfg
 function xml(s) { gsub(/&/, "\\&amp;", s); gsub(/</, "\\&lt;", s); gsub(/>/, "\\&gt;", s); return s }
 function flush(   n, i, dirs, d, name, theme, full, exts, e, m, j, cmd) {
     if (kind != "ARCHIVE" || v["COMMAND"] == "" || v["ENTRY_DIRECTORIES"] == "") return
@@ -30,4 +30,19 @@ BEGIN { print "<?xml version=\"1.0\"?>"; print "<systemList>" }
 /^\[/ { flush(); kind = substr($0, 2, index($0, "]") - 2); split("", v); next }
 /^#/ { next }
 /=/ { k = toupper(substr($0, 1, index($0, "=") - 1)); v[k] = substr($0, index($0, "=") + 1) }
-END { flush(); print "</systemList>" }
+END {
+    flush()
+    # The launcher's Games tab (gen-ports.awk), when it has any
+    if (ports != "") {
+        print "  <system>"
+        print "    <name>ports</name>"
+        print "    <fullname>Ports</fullname>"
+        print "    <path>" xml(ports) "</path>"
+        print "    <extension>.sh</extension>"
+        print "    <command>sh %ROM%</command>"
+        print "    <platform>ports</platform>"
+        print "    <theme>ports</theme>"
+        print "  </system>"
+    }
+    print "</systemList>"
+}

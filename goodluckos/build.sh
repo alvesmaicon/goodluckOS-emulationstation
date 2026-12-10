@@ -92,7 +92,7 @@ console() {
     arm-linux-gnueabihf-strip -o "$P/emulationstation" "$s/emulationstation"
     cp -r "$s/resources" "$P/"
     translations "$P/resources"
-    cp $G/app/run.sh $G/app/gen-systems.awk $G/app/es_input.cfg "$P/"
+    cp $G/app/run.sh $G/app/gen-systems.awk $G/app/gen-ports.awk $G/app/gen-ports-gamelist.awk $G/app/es_input.cfg "$P/"
     [ -f $G/app/icon.png ] && cp $G/app/icon.png "$P/"
     sed "s/@VERSION@/$APP_VERSION/" $G/app/app.puppy > "$P/app.puppy"
     echo "${APP_VERSION#v}" > "$P/version.info"

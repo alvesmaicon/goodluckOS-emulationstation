@@ -1,0 +1,14 @@
+<?xml version="1.0"?>
+<gameList>
+	<game>
+		<path>./Chocolate Doom</path>
+		<name>DOOM</name>
+		<desc>A space marine on a Martian base, where teleportation experiments
+have gone wrong: fight your way out.</desc>
+		<releasedate>19931210T000000</releasedate>
+		<developer>id Software</developer>
+		<genre>Shooter</genre>
+		<players>1-4</players>
+		<rating>0.85</rating>
+	</game>
+</gameList>
