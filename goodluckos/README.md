@@ -9,8 +9,8 @@ It shows the systems of the launcher's tabs, with the same ROM folders and the s
 ## Installing
 
 1. Download a zip from [Releases](../../releases) and copy it to the `apps` folder of the console's HOME, over USB or with the card in a card reader:
-   - `EmulationStation-<version>.zip` (about 235 MB) for the first install. It carries two themes made for small screens, [nes-box](https://github.com/Jetup13/es-theme-nes-box) (the one it starts with, at 4:3) and [epic-cody](https://github.com/CodyV59/es-theme-epic-cody-RG351V).
-   - `EmulationStation-<version>-update.zip` (about 11 MB) to update an installed one. It has no themes, and the ones installed stay.
+   - `EmulationStation-<version>.zip` (about 245 MB) for the first install. It carries two themes made for small screens, [nes-box](https://github.com/Jetup13/es-theme-nes-box) (the one it starts with, at 4:3) and [epic-cody](https://github.com/CodyV59/es-theme-epic-cody-RG351V).
+   - `EmulationStation-<version>-update.zip` (about 22 MB) to update an installed one. It has no themes, and the ones installed stay.
 2. On the console, install it in the App Installer (System -> App Installer). EmulationStation shows up in the Apps row.
 
 To start the console straight into EmulationStation, press SELECT on it in the launcher (Autolaunch).
