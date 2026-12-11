@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # goodluckOS's EmulationStation as an App Installer app: this repository's EmulationStation built without FreeImage
-# and VLC, with a curl of its own (mbedTLS inside, since goodluckOS may have no libcurl), and the files in app/ that fit
-# it into goodluckOS.
+# and VLC, with a curl of its own (mbedTLS inside, since goodluckOS may have no libcurl), an ffmpeg of its own for the
+# video previews (goodluckOS may have none), and the files in app/ that fit it into goodluckOS.
 #   goodluckos/build.sh                      the app for the console, in goodluckos/out/EmulationStation
 #   goodluckos/build.sh app                  the App Installer's zips (APP_VERSION: default git describe): the full one
 #                                            with the themes in data/, and the update without data/
@@ -36,6 +36,13 @@ P=$OUT/EmulationStation
 ARM="-O2 -march=armv7-a -mfpu=neon-vfpv4 -mfloat-abi=hard"
 CURL=8.21.0
 CURL_SHA=aa1b66a70eace83dc624508745646c08ae561de512ab403adffb93ac87fc72e6
+FFMPEG=9.1
+FFMPEG_SHA=1a4d394ae63d190a526cd052eb4415c156b5c5e2df37efab41a7de0b8fde2433
+# The previews' clips in, RGBA images out (VideoPipe.cpp): MP4, MKV/WebM and AVI, H.264, MPEG-4, VP8 and VP9
+FFMPEG_OPTS=(--disable-everything --disable-autodetect --disable-doc --disable-debug --disable-network --disable-ffplay
+             --disable-ffprobe --disable-avdevice --enable-protocol=file,pipe --enable-demuxer=mov,matroska,avi
+             --enable-decoder=h264,mpeg4,vp8,vp9 --enable-parser=h264,mpeg4video,vp8,vp9
+             --enable-filter=scale,format,null,buffer,buffersink --enable-encoder=pam --enable-muxer=image2pipe)
 # name, GitHub repository, commit
 THEMES="es-theme-nes-box Jetup13/es-theme-nes-box 6715fa2d8330edf3cbad6af0e7d57f9dec889fe3
 epic-cody CodyV59/es-theme-epic-cody-RG351V b810e33851f2df0f86e9e2570cddab3a40961f8f"
@@ -81,6 +88,32 @@ curl_arm() {
     )
 }
 
+# FFmpeg's ffmpeg with only FFMPEG_OPTS, static but for glibc, in $W/build/ffmpeg-<arch>/ffmpeg: <arm|native>
+ffmpeg_build() {
+    local b=$W/build/ffmpeg-$1 s=$W/ffmpeg-src opts=("${FFMPEG_OPTS[@]}")
+    [ "$1" = arm ] && opts+=(--enable-cross-compile --cross-prefix=arm-linux-gnueabihf- --arch=arm --target-os=linux
+                             --extra-cflags="$ARM")
+    [ -x "$b/ffmpeg" ] && [ "$(cat "$b/.opts" 2>/dev/null)" = "$FFMPEG ${opts[*]}" ] && return
+    if ! echo "$FFMPEG_SHA  $W/dl/ffmpeg-$FFMPEG.tar.xz" | sha256sum -c --quiet >/dev/null 2>&1; then
+        curl -fsSL -o "$W/dl/ffmpeg-$FFMPEG.tar.xz" https://ffmpeg.org/releases/ffmpeg-$FFMPEG.tar.xz
+        echo "$FFMPEG_SHA  $W/dl/ffmpeg-$FFMPEG.tar.xz" | sha256sum -c --quiet
+    fi
+    if [ "$(cat "$s/.version" 2>/dev/null)" != "$FFMPEG" ]; then
+        rm -rf "$s"
+        mkdir -p "$s"
+        tar -xf "$W/dl/ffmpeg-$FFMPEG.tar.xz" -C "$s" --strip-components=1
+        echo "$FFMPEG" > "$s/.version"
+    fi
+    rm -rf "$b"
+    mkdir -p "$b"
+    (
+        cd "$b"
+        if ! "$s/configure" "${opts[@]}" >configure.log 2>&1; then tail -20 configure.log; exit 1; fi
+        if ! make -j"$(nproc)" >make.log 2>&1; then grep -E -B2 -A8 'error' make.log | head -60; exit 1; fi
+    )
+    echo "$FFMPEG ${opts[*]}" > "$b/.opts"
+}
+
 # The sources as they are in /repo, built in $W/build/es-<arch>: <arch> <cmake options...>
 es() {
     local a=$1 s=$W/src-$1 b=$W/build/es-$1
@@ -104,6 +137,7 @@ console() {
     cp -r "$s/resources" "$P/"
     translations "$P/resources"
     cp $G/app/run.sh $G/app/gen-systems.awk $G/app/gen-ports.awk $G/app/gen-ports-gamelist.awk $G/app/es_input.cfg "$P/"
+    cp -r $G/app/themes "$P/"
     [ -f $G/app/icon.png ] && cp $G/app/icon.png "$P/"
     sed "s/@VERSION@/$APP_VERSION/" $G/app/app.puppy > "$P/app.puppy"
     echo "${APP_VERSION#v}" > "$P/version.info"
@@ -112,6 +146,11 @@ console() {
     cp /repo/opensans_license.txt "$P/licenses/open-sans.txt"
     cp /repo/ubuntu_licence.txt "$P/licenses/ubuntu-font.txt"
     cp "$W/curl-src/COPYING" "$P/licenses/curl.txt"
+    ffmpeg_build arm
+    arm-linux-gnueabihf-strip -o "$P/ffmpeg" "$W/build/ffmpeg-arm/ffmpeg"
+    { echo "ffmpeg: FFmpeg $FFMPEG, https://ffmpeg.org/releases/ffmpeg-$FFMPEG.tar.xz, built as is with"
+      echo "configure ${FFMPEG_OPTS[*]}"
+      echo; cat "$W/ffmpeg-src/COPYING.LGPLv2.1"; } > "$P/licenses/ffmpeg.txt"
     cp /usr/share/doc/libmbedtls-dev/copyright "$P/licenses/mbedtls.txt"
     music
     mkdir -p "$P/music"
@@ -126,6 +165,7 @@ These files: https://archive.org/details/Komiku-HeliceAwesomeDanceAdventure
 EOF
     echo "emulationstation: $(stat -c %s "$P/emulationstation") bytes, needs $(needed "$P/emulationstation" | tr '\n' ' ')glibc $(
         arm-linux-gnueabihf-objdump -T "$P/emulationstation" | grep -oE 'GLIBC_[0-9.]+' | sort -Vu | tail -1)"
+    echo "ffmpeg: $(stat -c %s "$P/ffmpeg") bytes, needs $(needed "$P/ffmpeg" | tr '\n' ' ')"
     echo "out/EmulationStation: $(du -sh "$P" | cut -f1)"
 }
 
@@ -186,6 +226,8 @@ native() {
     rm -rf "$n"
     mkdir -p "$n"
     cp "$W/src-native/emulationstation" "$n/"
+    ffmpeg_build native
+    cp "$W/build/ffmpeg-native/ffmpeg" "$n/"
 }
 
 needed() { arm-linux-gnueabihf-readelf -d "$1" | sed -n 's/.*NEEDED.*\[\(.*\)\]/\1/p'; }
@@ -218,9 +260,11 @@ fake_console() {
     rm -rf /home/player
     cp -r $G/test/console/. /
     (cd /home/player/roms && while read -r f; do mkdir -p "$(dirname "$f")"; head -c 1024 /dev/zero > "$f"; done < games.txt)
+    mkdir -p /home/player/media/videos
+    cp "/home/player/roms/snes/media/videos/Chrono Trigger.mp4" "/home/player/media/videos/Test pattern.mp4"
     mkdir -p $A/data/.emulationstation/themes
     cp -r $G/app/. $A/
-    cp "$OUT/native/emulationstation" $A/
+    cp "$OUT/native/emulationstation" "$OUT/native/ffmpeg" $A/
     echo "${APP_VERSION#v}" > $A/version.info
     echo "EmulationStation" > $A/about.info
     cp -r "$W/src-native/resources" $A/
@@ -261,7 +305,7 @@ EOF
         elif [ "$k" = "_" ]; then sleep 1
         else DISPLAY=:99 xdotool key "$k"; sleep 0.8; fi
     done
-    ps -o rss=,comm= -C emulationstation || echo "NOT RUNNING"
+    ps -o rss=,comm= -C emulationstation,ffmpeg || echo "NOT RUNNING"
     kill -TERM "$(ps -o pid= -C emulationstation | head -1)" 2>/dev/null || true
     sleep 2
     kill $X 2>/dev/null || true
@@ -278,8 +322,12 @@ term() {
     native
     themes
     fake_console
-    mkdir -p /home/player/roms/test
+    mkdir -p /home/player/roms/test/media
     : > /home/player/roms/test/Game.bin
+    # a video playing when the game starts: ES waits for every child after a game, so its ffmpeg must be gone by then
+    cp "/home/player/roms/snes/media/videos/Chrono Trigger.mp4" /home/player/roms/test/media/Game.mp4
+    printf '<?xml version="1.0"?>\n<gameList><game><path>./Game.bin</path><name>Game</name><video>./media/Game.mp4</video></game></gameList>\n' \
+        > /home/player/roms/test/gamelist.xml
     # a game that takes 2 s to close, as RetroArch saving; game-end tells whether ES came back before it closed
     cat > /home/player/roms/test/game.sh <<'EOF'
 touch /tmp/game-alive
@@ -309,9 +357,11 @@ EOF
         echo $? > /tmp/es.exit) &
     sleep 9
     es=$(ps -o pid= -C emulationstation | head -1 | tr -d ' ')
+    check 'ps -C ffmpeg >/dev/null' "the game's video plays"
     DISPLAY=:99 xdotool key Escape
     sleep 3
     check '[ -e /tmp/game-alive ]' "the game starts"
+    check '! ps -C ffmpeg >/dev/null' "and the video's ffmpeg is gone"
     kill -TERM -- "-$es"
     sleep 4
     check '[ ! -e /tmp/game-alive ]' "START + SELECT closes the game"

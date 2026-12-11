@@ -1451,6 +1451,13 @@ std::string SystemData::getThemePath() const
 	if (Utils::FileSystem::exists(localThemePath))
 		return localThemePath;
 
+#ifdef GOODLUCKOS
+	// art the app brings for a system the theme set lacks, which leaves the set as its author made it
+	std::string appThemePath = Paths::getExePath() + "/themes/" + Settings::getInstance()->getString("ThemeSet") + "/" + mMetadata.themeFolder + "/theme.xml";
+	if (Utils::FileSystem::exists(appThemePath))
+		return appThemePath;
+#endif
+
 	// not system theme, try default system theme in theme set
 	localThemePath = Utils::FileSystem::getParent(Utils::FileSystem::getParent(localThemePath)) + "/theme.xml";
 

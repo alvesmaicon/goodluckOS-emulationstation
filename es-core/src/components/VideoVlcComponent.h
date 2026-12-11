@@ -10,6 +10,7 @@
 struct libvlc_instance_t;
 struct libvlc_media_t;
 struct libvlc_media_player_t;
+class VideoPipe;
 
 struct VideoContext 
 {
@@ -128,6 +129,7 @@ private:
 	virtual void onVideoStarted();
 
 	VideoContext* createContext();
+	void startPipe();
 
 	void onMediaParsed();
 	bool mIsParsing;
@@ -139,6 +141,7 @@ private:
 	libvlc_media_t*					mMedia;
 	libvlc_media_player_t*			mMediaPlayer;
 	VideoContext*					mContext;
+	VideoPipe*						mPipe;
 	std::shared_ptr<TextureResource> mTexture;
 
 	std::string					    mSubtitlePath;
