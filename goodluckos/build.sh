@@ -137,6 +137,7 @@ console() {
     cp -r "$s/resources" "$P/"
     translations "$P/resources"
     cp $G/app/run.sh $G/app/gen-systems.awk $G/app/gen-ports.awk $G/app/gen-ports-gamelist.awk $G/app/es_input.cfg "$P/"
+    cp -r $G/app/themes "$P/"
     [ -f $G/app/icon.png ] && cp $G/app/icon.png "$P/"
     sed "s/@VERSION@/$APP_VERSION/" $G/app/app.puppy > "$P/app.puppy"
     echo "${APP_VERSION#v}" > "$P/version.info"
@@ -259,6 +260,8 @@ fake_console() {
     rm -rf /home/player
     cp -r $G/test/console/. /
     (cd /home/player/roms && while read -r f; do mkdir -p "$(dirname "$f")"; head -c 1024 /dev/zero > "$f"; done < games.txt)
+    mkdir -p /home/player/media/videos
+    cp "/home/player/roms/snes/media/videos/Chrono Trigger.mp4" "/home/player/media/videos/Test pattern.mp4"
     mkdir -p $A/data/.emulationstation/themes
     cp -r $G/app/. $A/
     cp "$OUT/native/emulationstation" "$OUT/native/ffmpeg" $A/

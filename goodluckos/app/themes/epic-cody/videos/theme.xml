@@ -1,0 +1,26 @@
+<theme>
+	<formatVersion>7</formatVersion>
+	<!-- epic-cody's own files, with the app's texts and picture for a system it lacks -->
+	<include>./../../../data/.emulationstation/themes/epic-cody/theme.xml</include>
+
+	<view name="basic, detailed, video, grid">
+		<text name="nameLabel" extra="true">
+			<text>Videos</text>
+		</text>
+	</view>
+
+	<view name="system">
+		<text name="sys_line2" extra="true">
+			<text>Videos</text>
+		</text>
+		<text name="shortdescription" extra="true">
+			<text>Videos and series</text>
+		</text>
+		<text name="longdescription" extra="true">
+			<text>Your own videos, from the media/videos folder of HOME, played by goodluckOS's video player</text>
+		</text>
+		<image name="controller" extra="true">
+			<path>./tv.png</path>
+		</image>
+	</view>
+</theme>
