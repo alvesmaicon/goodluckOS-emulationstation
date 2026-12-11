@@ -32,10 +32,12 @@ VideoPipe::VideoPipe(VideoContext* context, const std::string& path, int maxWidt
 	if (!Utils::FileSystem::exists(ffmpeg))
 		ffmpeg = "ffmpeg";
 
-	// no larger than the theme draws it, nor than the clip itself; -re plays it at its own pace
+	// no larger than the theme draws it, nor than the clip itself; -re plays it at its own pace. On the A33 the
+	// scaler costs as much as the decoder: fast_bilinear halves it, and so the decoder skips the deblocking
 	const std::string w = std::to_string(std::max(maxWidth, 16)), h = std::to_string(std::max(maxHeight, 16));
-	const std::string vf = "scale=w='min(iw," + w + ")':h='min(ih," + h + ")':force_original_aspect_ratio=decrease:flags=bilinear";
-	const char* argv[] = { ffmpeg.c_str(), "-nostdin", "-loglevel", "quiet", "-threads", "2", "-re", "-i", path.c_str(),
+	const std::string vf = "scale=w='min(iw," + w + ")':h='min(ih," + h + ")':force_original_aspect_ratio=decrease:flags=fast_bilinear";
+	const char* argv[] = { ffmpeg.c_str(), "-nostdin", "-loglevel", "quiet", "-threads", "2", "-skip_loop_filter", "all",
+		"-flags2", "+fast", "-re", "-i", path.c_str(),
 		"-map", "0:v:0", "-an", "-sn", "-dn", "-vf", vf.c_str(), "-pix_fmt", "rgba", "-c:v", "pam", "-f", "image2pipe", "-", nullptr };
 
 	int fds[2];
