@@ -18,6 +18,7 @@
 #endif
 #ifdef GOODLUCKOS
 #include <sys/prctl.h>
+#include "components/VideoPipe.h"
 #endif
 
 #include <fcntl.h>
@@ -173,6 +174,7 @@ namespace Utils
 			  stay.sa_handler = [](int) {};
 			  sigaction(SIGTERM, &stay, &previous);
 			  // The shells around the game die first: ES adopts the game and waits, up to 10 s, until it lets go of the screen and the sound
+			  VideoPipe::stopAll();
 			  prctl(PR_SET_CHILD_SUBREAPER, 1);
 			  int n = system(cmdOutput.c_str());
 			  for (int i = 0; i < 200 && waitpid(-1, nullptr, WNOHANG) >= 0; i++)

@@ -47,7 +47,7 @@ Once goodluckOS has the App Installer, updates go through it, and the themes and
 | X (held) | Adds the game to Favorites, or takes it out. |
 | Confirm (held) | The game's options: its media, collections, editing its details, scraping it. |
 
-For names, descriptions and pictures, use goodluckOS's [Scraper](https://github.com/alvesmaicon/goodluckOS-scraper) app. EmulationStation's own scraper only has IGDB (with a Twitch developer key of your own) and ArcadeDB (arcade games): ScreenScraper and TheGamesDB need developer keys that this build doesn't carry.
+For names, descriptions, pictures and videos, use goodluckOS's [Scraper](https://github.com/alvesmaicon/goodluckOS-scraper) app (videos when its Videos option is on). Where the theme has a place for it, as nes-box and epic-cody have, a game's video plays a second after you stop on it, in a loop and without sound, in place of its picture. EmulationStation's own scraper only has IGDB (with a Twitch developer key of your own) and ArcadeDB (arcade games): ScreenScraper and TheGamesDB need developer keys that this build doesn't carry.
 
 The first start takes the launcher's language and confirm button (System Settings -> Input Settings -> Confirm button). After that they are EmulationStation's own settings: the language in System Settings, the buttons in System Settings -> Frontend Developer Options -> Switch confirm & cancel buttons.
 
@@ -67,7 +67,7 @@ Batocera's EmulationStation belongs to a whole system: its emulator launcher, it
 
 goodluckOS starts EmulationStation as an app. Each start writes its list of systems from the launcher's catalog, with the Games tab as Ports, so the systems, the ROM folders and the commands that open the games are the launcher's, and Batocera's emulator launcher is not needed. START + SELECT, which goodluckOS sends to the whole app, closes only the game, and EmulationStation waits until the game lets go of the screen and the sound before it draws again; in the menus it is a clean quit that saves the lists. During a game it hides its window, since the emulator needs the display. Restart and shut down go through goodluckOS's own commands, and Quit is back in the menu to go to the launcher. The translations come from the app's own files, since goodluckOS has no system locales, and a language change applies without a restart.
 
-The first start takes the language and the confirm button from the launcher and writes a few settings for a 640x480 handheld: nes-box at 4:3, a fade between systems instead of a slide, the "enhanced" power saver, no clock and no network indicator (goodluckOS's status bar has both). The main menu ends with the battery, volume, brightness and USB mode, then goodluckOS's version. The brightness slider stops at the backlight's first level: with the GA36's ten levels, the lowest percents turned the screen off. Pictures that a theme draws wider than the screen, such as nes-box's art at 4:3, load at that size instead of the screen's, up to twice the screen, so they stay sharp. A system's music starts as soon as the carousel reaches it, without Batocera's one-second fade. USB Port takes the place of Batocera's Network Settings: goodluckOS's consoles have no Wi-Fi, and since after v0.1.0 their USB cable is the network.
+The first start takes the language and the confirm button from the launcher and writes a few settings for a 640x480 handheld: nes-box at 4:3, a fade between systems instead of a slide, the "enhanced" power saver, no clock and no network indicator (goodluckOS's status bar has both). The main menu ends with the battery, volume, brightness and USB mode, then goodluckOS's version. The brightness slider stops at the backlight's first level: with the GA36's ten levels, the lowest percents turned the screen off. Pictures that a theme draws wider than the screen, such as nes-box's art at 4:3, load at that size instead of the screen's, up to twice the screen, so they stay sharp. A system's music starts as soon as the carousel reaches it, without Batocera's one-second fade. Batocera plays videos through VLC, which goodluckOS doesn't have: here the app's own ffmpeg, built with only what the videos need, decodes a game's clip at the size the theme draws it, at the clip's own pace, and EmulationStation draws each frame. Its videos have no sound. USB Port takes the place of Batocera's Network Settings: goodluckOS's consoles have no Wi-Fi, and since after v0.1.0 their USB cable is the network.
 
 ### The network
 
@@ -81,7 +81,7 @@ Idle on the system view, Batocera's EmulationStation took 12 % of an A33 core, a
 
 ### Left out
 
-Some menus need Batocera's launcher or its folders, so they are hidden: save states (Batocera's are in its own folders and load through its own launcher), Batocera's emulator options (per game and per system), Zaparoo, RomM, the keyboard layout, and the search for games with netplay or achievements. The build leaves out FreeImage and VLC, which goodluckOS doesn't have: pictures load through stb_image, and it plays no video (where a theme has one, it shows the game's picture).
+Some menus need Batocera's launcher or its folders, so they are hidden: save states (Batocera's are in its own folders and load through its own launcher), Batocera's emulator options (per game and per system), Zaparoo, RomM, the keyboard layout, and the search for games with netplay or achievements. The build leaves out FreeImage and VLC, which goodluckOS doesn't have: pictures load through stb_image, and videos play through the app's own ffmpeg.
 
 ## Building
 
@@ -98,7 +98,7 @@ goodluckos/build.sh term             # START + SELECT as goodluckOS sends it, du
 
 The build runs in the `goodluckos-es` image, on a copy of the source in the `es-work` volume, where the downloads and build trees stay too. `APP_VERSION` names the zips (default: `git describe`). The `shot` keys are xdotool's: in Batocera's naming Escape is confirm and Return is back; F1 is START, F2 SELECT.
 
-The changes to EmulationStation's code are in this branch, behind three CMake options: `ENABLE_FREEIMAGE=OFF` (pictures through stb_image), `ENABLE_VLC=OFF` (no video) and `GOODLUCKOS=ON` (the rest, searchable as `GOODLUCKOS`). The binary needs only SDL2, SDL2_mixer, FreeType, ALSA, udev and GLES 2, all in goodluckOS; it carries its own curl, with Mbed TLS linked in, since goodluckOS has no curl.
+The changes to EmulationStation's code are in this branch, behind three CMake options: `ENABLE_FREEIMAGE=OFF` (pictures through stb_image), `ENABLE_VLC=OFF` (no VLC: the videos go through ffmpeg) and `GOODLUCKOS=ON` (the rest, searchable as `GOODLUCKOS`). The binary needs only SDL2, SDL2_mixer, FreeType, ALSA, udev and GLES 2, all in goodluckOS; it carries its own curl, with Mbed TLS linked in, since goodluckOS has no curl, and its own ffmpeg for the videos (FFmpeg with only the MP4, MKV/WebM and AVI formats and the H.264, MPEG-4, VP8 and VP9 codecs), since goodluckOS v0.1.0 has none.
 
 | | |
 |---|---|
@@ -108,4 +108,4 @@ The changes to EmulationStation's code are in this branch, behind three CMake op
 
 ## Licenses
 
-EmulationStation is MIT ([LICENSE.md](../LICENSE.md)). The zip's `licenses/` folder has those of its fonts (Open Sans, Ubuntu), [curl](https://curl.se/docs/copyright.html) and [Mbed TLS](https://github.com/Mbed-TLS/mbedtls) (Apache-2.0). The menu music is CC0 (`licenses/music.txt`). The themes go unchanged, each with its author's terms: epic-cody is CC BY-NC-SA 4.0, and nes-box's readme allows copies but not modified versions or selling it.
+EmulationStation is MIT ([LICENSE.md](../LICENSE.md)). The zip's `licenses/` folder has those of its fonts (Open Sans, Ubuntu), [curl](https://curl.se/docs/copyright.html), [Mbed TLS](https://github.com/Mbed-TLS/mbedtls) (Apache-2.0) and [FFmpeg](https://ffmpeg.org/legal.html) (LGPL-2.1, built unchanged from its release; `licenses/ffmpeg.txt` names the release and the build options). The menu music is CC0 (`licenses/music.txt`). The themes go unchanged, each with its author's terms: epic-cody is CC BY-NC-SA 4.0, and nes-box's readme allows copies but not modified versions or selling it.

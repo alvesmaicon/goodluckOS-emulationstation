@@ -22,6 +22,11 @@
 
 #include "ImageIO.h"
 
+#if defined(GOODLUCKOS) && defined(NO_VLC)
+#define VIDEO_PIPE
+#include "components/VideoPipe.h"
+#endif
+
 #define MATHPI          3.141592653589793238462643383279502884L
 
 libvlc_instance_t* VideoVlcComponent::mVLC = NULL;
@@ -64,7 +69,7 @@ static void display(void* data, void* id)
 
 VideoVlcComponent::VideoVlcComponent(Window* window) : VideoComponent(window), 
 	mMediaPlayer(nullptr), mMedia(nullptr),
-	mTopLeftCrop(0.0f, 0.0f), mBottomRightCrop(1.0f, 1.0f), mContext(nullptr)
+	mTopLeftCrop(0.0f, 0.0f), mBottomRightCrop(1.0f, 1.0f), mContext(nullptr), mPipe(nullptr)
 {
 	mIsParsing = false;
 	mSaturation = 1.0f;
@@ -682,6 +687,48 @@ void VideoVlcComponent::init()
 
 void VideoVlcComponent::handleLooping()
 {
+#ifdef VIDEO_PIPE
+	if (!mIsPlaying || mPipe == nullptr || !mPipe->ended())
+		return;
+
+	if (mPipe->frames() == 0)
+	{
+		stopVideo();
+		return;
+	}
+
+	if (mLoops >= 0 && ++mCurrentLoop > mLoops)
+	{
+		stopVideo();
+		mFadeIn = 0.0;
+		mPlayingVideoPath = "";
+		mVideoPath = "";
+		return;
+	}
+
+	if (mPlaylist != nullptr)
+	{
+		auto nextVideo = mPlaylist->getNextItem();
+		if (!nextVideo.empty())
+		{
+			stopVideo();
+			setVideo(nextVideo);
+			return;
+		}
+		mPlaylist = nullptr;
+	}
+
+	if (mVideoEnded != nullptr && !mVideoEnded())
+	{
+		stopVideo();
+		return;
+	}
+
+	// again from the start, over the last frame
+	delete mPipe;
+	mPipe = nullptr;
+	startPipe();
+#endif
 #ifndef NO_VLC
 	if (mIsPlaying && mMediaPlayer && mMedia && !mIsParsing)
 	{
@@ -827,8 +874,45 @@ void VideoVlcComponent::onMediaParsed()
 #endif
 }
 
+#ifdef VIDEO_PIPE
+void VideoVlcComponent::startPipe()
+{
+	if (mContext == nullptr)
+	{
+		mContext = new VideoContext();
+		mContext->component = this;
+	}
+
+	Vector2f box = mTargetSize;
+	if (mTargetIsMin || box.x() <= 0 || box.y() <= 0)
+		box = Vector2f((float)Renderer::getScreenWidth(), (float)Renderer::getScreenHeight());
+
+	mPipe = new VideoPipe(mContext, mVideoPath, (int)std::ceil(box.x()), (int)std::ceil(box.y()));
+}
+#endif
+
 void VideoVlcComponent::startVideo()
 {
+#ifdef VIDEO_PIPE
+	if (mIsPlaying || mPipe != nullptr)
+		return;
+
+	if (mVideoPath.empty())
+	{
+		stopVideo();
+		return;
+	}
+
+	if (hasStoryBoard("", true) && mConfig.startDelay > 0)
+		startStoryboard();
+
+	mTexture = nullptr;
+	mCurrentLoop = 0;
+	mPlayingVideoPath = mVideoPath;
+
+	PowerSaver::pause();
+	startPipe();
+#endif
 #ifndef NO_VLC
 	if (mIsPlaying || !mVLC)
 		return;
@@ -905,6 +989,29 @@ void VideoVlcComponent::startVideo()
 
 void VideoVlcComponent::stopVideo()
 {
+#ifdef VIDEO_PIPE
+	if (mPipe == nullptr && mContext == nullptr)
+		return;
+
+	mIsPlaying = false;
+	mIsWaitingForVideoToStart = false;
+	mStartDelayed = false;
+
+	if (mPipe != nullptr)
+	{
+		delete mPipe;
+		mPipe = nullptr;
+		PowerSaver::resume();
+	}
+
+	delete mContext;
+	mContext = nullptr;
+
+	if (mIsTopWindow)
+		mTexture = nullptr;
+
+	return;
+#endif
 	if (mMediaPlayer == nullptr && mMedia == nullptr && !mContext)
 		return;
 
@@ -1000,6 +1107,24 @@ void VideoVlcComponent::update(int deltaTime)
 	if (mConfig.showSnapshotNoVideo || mConfig.showSnapshotDelay)
 		mStaticImage.update(deltaTime);
 
+#ifdef VIDEO_PIPE
+	if (mPipe != nullptr && !mIsPlaying && mIsWaitingForVideoToStart)
+	{
+		if (mPipe->frames() > 0)
+		{
+			mVideoWidth = mPipe->width();
+			mVideoHeight = mPipe->height();
+			onVideoStarted();
+		}
+		else if (mPipe->ended())
+		{
+			// a clip ffmpeg can't play: the snapshot stays, and no new try until another video
+			delete mPipe;
+			mPipe = nullptr;
+			PowerSaver::resume();
+		}
+	}
+#endif
 #ifndef NO_VLC
 	if (mIsParsing && mMedia != nullptr && libvlc_media_get_parsed_status(mMedia) != 0)
 	{
