@@ -202,6 +202,9 @@ private:
 
 protected:	
 	std::string  findLocalArt(const std::string& type = "", std::vector<std::string> exts = { ".png", ".jpg" });
+#ifdef GOODLUCKOS
+	std::string  findLauncherIcon();
+#endif
 
 	static FileData* mRunningGame;
 

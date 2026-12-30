@@ -8,6 +8,7 @@
 #include <string>
 #include <vector>
 #include <map>
+#include <mutex>
 #include <set>
 #include <pugixml/src/pugixml.hpp>
 #include <unordered_map>
@@ -107,6 +108,10 @@ public:
 	std::string getGamelistPath(bool forWrite) const;
 	bool hasGamelist() const;
 	std::string getThemePath() const;
+#ifdef GOODLUCKOS
+	// The launcher's picture for a file of this name: icons/<name>.png, .jpg or .jpeg in the ROM folder, or ""
+	std::string getIconPath(const std::string& name);
+#endif
 
 	unsigned int getGameCount() const;
 
@@ -264,6 +269,10 @@ private:
 	static void loadAdditionnalConfig(pugi::xml_node& srcSystems);
 
 	FileFilterIndex* mFilterIndex;
+#ifdef GOODLUCKOS
+	std::once_flag mIconsListed;
+	std::unordered_map<std::string, std::string> mIcons; // lowercase file name -> path
+#endif
 
 	FolderData* mRootFolder;
 	BindableRandom* mBindableRandom;

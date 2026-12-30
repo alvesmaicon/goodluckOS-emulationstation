@@ -249,6 +249,16 @@ std::string FileData::findLocalArt(const std::string& type, std::vector<std::str
 	return "";
 }
 
+#ifdef GOODLUCKOS
+// Not for setMetadata: it would end up in gamelist.xml, which the launcher and the Scraper use too
+std::string FileData::findLauncherIcon()
+{
+	// the file's own name, as the launcher does: getDisplayName translates the arcade ones
+	std::string name = getType() == FOLDER ? Utils::FileSystem::getFileName(getPath()) : Utils::FileSystem::getStem(getPath());
+	return getSourceFileData()->getSystem()->getIconPath(name);
+}
+#endif
+
 const std::string FileData::getThumbnailPath(bool fallbackWithImage)
 {
 	std::string thumbnail = getMetadata(MetaDataId::Thumbnail);
@@ -271,6 +281,11 @@ const std::string FileData::getThumbnailPath(bool fallbackWithImage)
 
 			if (thumbnail.empty())
 				thumbnail = findLocalArt();
+
+#ifdef GOODLUCKOS
+			if (thumbnail.empty())
+				thumbnail = findLauncherIcon();
+#endif
 		}
 
 		if (thumbnail.empty() && getType() == GAME && getSourceFileData()->getSystem()->hasPlatformId(PlatformIds::IMAGEVIEWER))
@@ -460,6 +475,12 @@ const std::string FileData::getImagePath()
 
 		if (!image.empty())
 			setMetadata(MetaDataId::Image, image);
+
+#ifdef GOODLUCKOS
+		// a thumbnail comes first: the views show it when this is empty
+		if (image.empty() && getMetadata(MetaDataId::Thumbnail).empty() && findLocalArt("thumb").empty())
+			image = findLauncherIcon();
+#endif
 
 		if (image.empty() && getSourceFileData()->getSystem()->hasPlatformId(PlatformIds::IMAGEVIEWER))
 		{
