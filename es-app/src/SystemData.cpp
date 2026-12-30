@@ -408,6 +408,11 @@ void SystemData::populateFolder(FolderData* folder, std::unordered_map<std::stri
 
 			static std::set<std::string> excludedFolders = { "media", "medias", "images", "manuals", "videos", "assets", "html_arrm", "bezels", "fonts", "logs", "screenshots" };
 
+#ifdef GOODLUCKOS
+			if (fn == "icons") // the launcher's pictures
+				continue;
+#endif
+
 			// Don't loose time looking in downloaded_images, downloaded_videos & media folders
 			if (fn[0] == '.' || excludedFolders.find(fn) != excludedFolders.cend() || Utils::String::startsWith(fn, "downloaded_"))
 				continue;
@@ -1463,6 +1468,36 @@ std::string SystemData::getThemePath() const
 
 	return localThemePath;
 }
+
+#ifdef GOODLUCKOS
+std::string SystemData::getIconPath(const std::string& name)
+{
+	// listed once, when first asked: looking a name up in a FAT folder reads the whole folder each time
+	std::call_once(mIconsListed, [this]
+	{
+		std::string dir = getStartPath() + "/icons";
+		if (getStartPath().empty() || !Utils::FileSystem::isDirectory(dir))
+			return;
+
+		for (auto& file : Utils::FileSystem::getDirectoryFiles(dir))
+			if (!file.directory)
+				mIcons[Utils::String::toLower(Utils::FileSystem::getFileName(file.path))] = file.path;
+	});
+
+	if (mIcons.empty())
+		return "";
+
+	std::string key = Utils::String::toLower(name);
+	for (auto ext : { ".png", ".jpg", ".jpeg" })
+	{
+		auto it = mIcons.find(key + ext);
+		if (it != mIcons.cend())
+			return it->second;
+	}
+
+	return "";
+}
+#endif
 
 bool SystemData::hasGamelist() const
 {
