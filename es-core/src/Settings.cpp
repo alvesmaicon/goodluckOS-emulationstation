@@ -249,7 +249,11 @@ void Settings::setDefaults()
 	mStringMap["ScreenSaverBehavior"] = "dim";
 	mStringMap["GamelistViewStyle"] = "automatic";
 
+#if defined(GOODLUCKOS) && !defined(SCREENSCRAPER_DEV_LOGIN)
+	mStringMap["Scraper"] = "IGDB"; // ScreenScraper needs developer keys this build doesn't have
+#else
 	mStringMap["Scraper"] = "ScreenScraper";
+#endif
 	mStringMap["ScrapperImageSrc"] = "ss";
 	mStringMap["ScrapperThumbSrc"] = "box-2D";
 	mStringMap["ScrapperLogoSrc"] = "wheel";
