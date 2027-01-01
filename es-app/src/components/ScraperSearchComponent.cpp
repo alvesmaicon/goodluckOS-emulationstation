@@ -323,7 +323,7 @@ void ScraperSearchComponent::search(const ScraperSearchParams& params)
 		if (params.nameOverride.empty() && scraper != nullptr && scraper->isSupportedPlatform(params.system))
 			ss->searchHandle = std::make_unique<ScraperAsyncRequestsBuilder>(scraper, ss);		
 		else
-			ss->searchHandle = Scraper::getScraper(ss->name)->search(params);
+			ss->searchHandle = Scraper::getScraper(ss->name)->search(ss->params);
 
 		mScrapEngines.push_back(ss);
 	}

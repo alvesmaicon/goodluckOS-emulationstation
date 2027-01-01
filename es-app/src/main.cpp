@@ -610,6 +610,10 @@ int main(int argc, char* argv[])
 	}
 #endif
 
+	// A scraper this build doesn't have, as in an es_settings.cfg from another system
+	if (!Scraper::isValidConfiguredScraper())
+		Settings::getInstance()->setString("Scraper", Scraper::getScraperNameFromIndex(0));
+
 	// Threaded initializations
 	auto threadPool = new Utils::ThreadPool("main()", -3);
 	auto vlcInit = threadPool->queueWorkItem([] { VideoVlcComponent::init(); });
